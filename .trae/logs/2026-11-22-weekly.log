@@ -1,0 +1,48 @@
+# 2026-11-22 每周内容刷新运行摘要
+
+- 运行时间：2026-11-22（北京时间为准；沙箱 UTC 已换算）
+- 阶段判定：today-marker 显示 Phase 2 · 任务驱动（项目期）；snapshot.json current_phase=2
+- 动态上限：区块1 固定 20；区块2 项目期 4-5；区块3 非冲刺期 5-10（base 10）
+
+## 区块1 岗位JD清单（#jd-list）
+
+- 淘汰 4 条（时效超 30 天，链接抽查均可达但按时效淘汰）：
+  1. 深圳某软件公司（猎头代招）· AI 应用工程师（Java 方向）— 2026-10-16
+  2. 厦门德捷信息科技 · AI Agent 工程师 — 2026-10-17
+  3. 转转集团 · AI 全栈开发工程师（架构）— 2026-10-19
+  4. 八维通科技 · AI Agent 开发工程师（Java）— 2026-10-20
+- 新增 4 条（WebSearch 检索 2026-11 新鲜 JD，均核验详情页）：
+  1. 阿里巴巴淘天集团（杭州）· 高级 Java 开发工程师（LLM / AI Agent 方向）— 2026-11-22 — BOSS直聘 — 匹配度高（Java-only，冲刺目标级）
+  2. 雄安人力公司（雄安新区）· Agent 应用开发工程师（Java 栈）— 2026-11-21 — 猎聘 — 匹配度高（Java-only：SpringCloud+LangChain4j/Spring AI+RAG+Milvus+Redis/Kafka）
+  3. 软通动力（长沙）· Java 软件开发工程师（AI Agent 方向）— 2026-11-14 — 鱼泡网 — 匹配度高（Java-only 入场友好，练面试感）
+  4. 江苏开拓信息与系统（苏州）· AI Agent 开发工程师 / 资深 AI 全栈 — 2026-11-11 — 智联招聘 — 匹配度高（Python/Java/Go 任一，Java 可投）
+- 备选未收录：中科软（长春，Java+Python 双硬性按规则暂避）；零壹视界（北京，5-10 年架构师向，时效 10-21 无优势）
+- 当前总数：20（上限维持，最新 2026-11-22，最旧 2026-10-22）
+
+## 区块2 实战项目（#projects）
+
+- 淘汰 0 条 / 新增 0 条
+- 在学 5 条 = Phase2 项目期动态上限（4-5），且逐条对应主线待办：langgraph4j→ReAct 实战、banking-assistant→MCP Server、redis-long-term-memory→Redis ChatMemory、graph-example→Multi-Agent Graph、multi-agent-demo→Nacos/A2A
+- 无"已完成"状态项目需转参考池；WebSearch/GitHub 未检索到比现有 5 条更匹配 Phase2 主线的新生产级项目（RabbitMQ 异步入库已有 knowledgeops-agent/springai-knowledge-server 在参考池覆盖）
+- 当前总数：表格 20 行（在学 5 + 参考 15）
+
+## 区块3 面试题（#interview-t1 / t2 / t3）
+
+- 第一梯队（tbody，非冲刺期上限 5-10）：
+  - 移出 1 条：Agentic RAG vs 普通 RAG 本质区别（Phase1 收官整合任务 2026-09-18 已完成：召回排查五维复盘 + 幻觉分层治理口述整合，认知已沉淀；反思层内容 T2 已有 Self-RAG/CRAG 覆盖）
+  - 新增 1 条：Spring Cloud Gateway 承接 AI 应用流量的网关治理（LLM 网关）——京东 LLM 网关真题（掘金 2026-07）+ 淘天 SSE vs Flux 选型真题（牛客 2026-04），匹配 Phase2 SpringCloud 微服务主线待办与最弱维度（分布式中间件/工程化）
+  - 当前总数：10
+- 第二梯队（段落）新增 2 条：Agent 记忆 Markdown 文件维护 vs RAG 检索差异、无人工审核场景 Agent 自动执行稳定性保障（均蚂蚁集团 AI Agent 应用面经 2026-10-22）
+- 第三梯队（段落）新增 1 条：Python GIL 与多线程边界（蚂蚁 2026-10 真题，Python 为最弱能力维度补齐线）
+- 引用文献新增 2 条：cite-51（牛客蚂蚁面经 2026-10-22）、cite-52（掘金 2026 AI agent 面试 04 工具工程网关）
+
+## 其他
+
+- 页脚脚注 JD 核验日期 2026-11-15 → 2026-11-22
+- HTML 结构校验通过（Python HTMLParser 无未闭合/错位标签）；JD=20、T1=10、在学=5 计数核验通过
+- 本次未改动：today-marker（归每日任务职责）、snapshot.json（掌握度数据源，非本任务写入目标）
+
+## 结果
+
+- git 提交：chore(weekly): 2026-11-22 内容刷新
+- 推送 main：成功
