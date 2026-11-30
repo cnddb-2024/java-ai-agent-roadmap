@@ -1,5 +1,5 @@
 {
-  "updated": "2026-10-14",
+  "updated": "2026-12-01",
   "entries": {
     "fe5fd757-cd63-4848-bafb-3e39cd001cee": {
       "summary": "Rerank 重排序实战：Cohere Rerank / bge-reranker 接入 + 召回排序优化与延迟代价评估",
@@ -274,6 +274,28 @@
       "feishu_folder_path": "assignments/2026-10-14/springcloud-microservice-basics/",
       "feishu_comment_id": "7696417736557088015",
       "generated_at": "2026-10-14"
+    },
+    "084bb411-649d-4aa5-9f56-907ea10a5749": {
+      "summary": "ReAct Agent 实战：Spring AI Tool-Calling Loop 实现 思考-行动-观察 循环 + 死循环防护（Phase2 Agent 进阶）",
+      "slug": "react-agent-tool-calling-loop",
+      "tutorial_path": "assignments/2026-12-01/react-agent-tool-calling-loop/ReAct-Agent-实战：Spring-AI-Tool-Calling-Loop-实现-思考-行动-观察-循环-+.html",
+      "raw_url": "https://raw.githubusercontent.com/cnddb-2024/java-ai-agent-roadmap/main/assignments/2026-12-01/react-agent-tool-calling-loop/ReAct-Agent-实战：Spring-AI-Tool-Calling-Loop-实现-思考-行动-观察-循环-+.html",
+      "raw_url_status": "unavailable_github_repo_404",
+      "feishu_url": "https://my.feishu.cn/file/CiRUbJPKVor6W5xXt97cPpmMnqf",
+      "feishu_file_token": "CiRUbJPKVor6W5xXt97cPpmMnqf",
+      "feishu_folder_path": "assignments/2026-12-01/react-agent-tool-calling-loop/",
+      "generated_at": "2026-12-01"
+    },
+    "a63ae1ea-138a-4ded-83e2-4b04fb901dd9": {
+      "summary": "MCP 协议实战：Spring AI 1.1.x 写一个能被任意客户端调用的 MCP Server（Phase2 差异化筹码）",
+      "slug": "mcp-server-spring-ai",
+      "tutorial_path": "assignments/2026-12-01/mcp-server-spring-ai/MCP-协议实战：Spring-AI-1.1.x-写一个能被任意客户端调用的-MCP-Server（Phase2-差异化.html",
+      "raw_url": "https://raw.githubusercontent.com/cnddb-2024/java-ai-agent-roadmap/main/assignments/2026-12-01/mcp-server-spring-ai/MCP-协议实战：Spring-AI-1.1.x-写一个能被任意客户端调用的-MCP-Server（Phase2-差异化.html",
+      "raw_url_status": "unavailable_github_repo_404",
+      "feishu_url": "https://my.feishu.cn/file/Rkagb25LfohcOGxnkBec7FTpnRg",
+      "feishu_file_token": "Rkagb25LfohcOGxnkBec7FTpnRg",
+      "feishu_folder_path": "assignments/2026-12-01/mcp-server-spring-ai/",
+      "generated_at": "2026-12-01"
     }
   }
 }
