@@ -284,7 +284,8 @@
       "feishu_url": "https://my.feishu.cn/file/CiRUbJPKVor6W5xXt97cPpmMnqf",
       "feishu_file_token": "CiRUbJPKVor6W5xXt97cPpmMnqf",
       "feishu_folder_path": "assignments/2026-12-01/react-agent-tool-calling-loop/",
-      "generated_at": "2026-12-01"
+      "generated_at": "2026-12-01",
+      "feishu_comment_id": "7714099255857646819"
     },
     "a63ae1ea-138a-4ded-83e2-4b04fb901dd9": {
       "summary": "MCP 协议实战：Spring AI 1.1.x 写一个能被任意客户端调用的 MCP Server（Phase2 差异化筹码）",
@@ -295,7 +296,8 @@
       "feishu_url": "https://my.feishu.cn/file/Rkagb25LfohcOGxnkBec7FTpnRg",
       "feishu_file_token": "Rkagb25LfohcOGxnkBec7FTpnRg",
       "feishu_folder_path": "assignments/2026-12-01/mcp-server-spring-ai/",
-      "generated_at": "2026-12-01"
+      "generated_at": "2026-12-01",
+      "feishu_comment_id": "7714099275277274312"
     }
   }
 }
