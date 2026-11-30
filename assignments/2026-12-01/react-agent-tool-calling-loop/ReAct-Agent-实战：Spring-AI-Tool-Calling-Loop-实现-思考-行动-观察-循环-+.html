@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ReAct Agent 实战：Spring AI Tool-Calling Loop 实现 思考-行动-观察 循环 + 死循环防护（Phase2 Agent 进阶）</title>
+<style>
+:root {
+  --bg: #fafaf7;
+  --bg2: #f3f1ea;
+  --ink: #1a1a1a;
+  --muted: #6b6b6b;
+  --accent: #b8860b;
+  --accent2: #2c3e50;
+  --rule: #e0ddd3;
+  --code-bg: #1c2128;
+  --code-ink: #e6edf3;
+}
+* { box-sizing: border-box; }
+body {
+  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.7;
+  margin: 0;
+  padding: 0;
+}
+.container { max-width: 880px; margin: 0 auto; padding: 48px 32px 80px; }
+.hero { border-left: 4px solid var(--accent); padding: 8px 0 8px 20px; margin-bottom: 40px; }
+.hero .phase { color: var(--accent); font-weight: 600; font-size: 0.9rem; letter-spacing: 0.05em; text-transform: uppercase; }
+.hero h1 { font-size: 1.85rem; margin: 8px 0 12px; line-height: 1.3; }
+.hero .meta { color: var(--muted); font-size: 0.92rem; }
+.hero .meta strong { color: var(--ink); }
+h2 { font-size: 1.3rem; margin-top: 44px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
+h3 { font-size: 1.08rem; margin-top: 28px; color: var(--accent2); }
+p { margin: 12px 0; }
+ul, ol { padding-left: 24px; }
+li { margin: 6px 0; }
+code {
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  background: var(--bg2);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+pre {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  padding: 18px 20px;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 16px 0;
+}
+pre code {
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  white-space: pre;
+  display: block;
+}
+table { border-collapse: collapse; margin: 16px 0; font-size: 0.92rem; width: 100%; }
+th, td { border: 1px solid var(--rule); padding: 10px 12px; text-align: left; white-space: nowrap; }
+th { background: var(--bg2); font-weight: 600; }
+.table-wrap { overflow-x: auto; margin: 16px 0; -webkit-overflow-scrolling: touch; }
+.table-wrap table { margin: 0; min-width: max-content; }
+.tip { background: var(--bg2); border-left: 3px solid var(--accent); padding: 12px 16px; border-radius: 0 6px 6px 0; margin: 16px 0; font-size: 0.94rem; }
+.src li { margin: 8px 0; font-size: 0.9rem; }
+.src a { color: var(--accent2); word-break: break-all; }
+footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="hero">
+  <div class="phase">Phase 2 · 第 126 天 · Agent 进阶</div>
+  <h1>ReAct Agent 实战：Spring AI Tool-Calling Loop 实现 思考-行动-观察 循环 + 死循环防护（Phase2 Agent 进阶）</h1>
+  <div class="meta">总预估时长：<strong>约 55min</strong>（ReAct 原理 12min / 最小 ReAct demo 25min / 死循环防护三方法 13min / 验收与面试口述 5min） · 技术栈：Spring AI 1.1.x + Spring Boot 3.3</div>
+</div>
+
+<h2>立项三问</h2>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>问题</th><th>结论（证据见教程来源）</th></tr></thead>
+<tbody>
+<tr><td>当前版本有什么？</td><td>Spring AI 1.1.x 开箱 Tool-Calling Loop：<code>@Tool</code> 注解定义工具，<code>ChatClient.tools()</code> 传入后由框架自动驱动"模型请求工具 → 执行 → 结果回填 → 再问模型"的完整循环；工具执行生命周期由 <code>ToolCallingManager</code>（自动配置 <code>DefaultToolCallingManager</code>）负责；执行异常可用 <code>ToolExecutionExceptionProcessor</code> 决定"把错误信息回喂模型"还是"直接抛出"（1.1 版本化官方文档实证）。</td></tr>
+<tr><td>更高 GA 版本有什么？</td><td>最新 GA 为 2.1.0（Maven Central 实证，M 里程碑不计）。2.0 起把工具调用循环重构为一等公民 <code>ToolCallingAdvisor</code>（递归 Advisor，提供 doBeforeCall/doAfterCall 逐迭代钩子与手动逐迭代控制、流式循环转发），并延续同一套 <code>@Tool</code> 开箱用法。</td></tr>
+<tr><td>为什么不用更高版本？</td><td>本项目与 Spring Boot 3.3 BOM 对齐锁定 1.1.x；2.x 是内部架构重构（循环 Advisor 化），<code>@Tool + tools()</code> 的开箱用法完全一致，学习收益集中在 API 差异而非能力差异；2.1.0 作为升级路线参考，不影响本任务"跑通循环 + 落地防护"的目标。</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>一、ReAct 是什么：让 LLM 边想边干的循环（12min）</h2>
+
+<p><strong>ReAct（Reasoning + Acting）</strong>是 2022 年论文提出的 Agent 范式（类比：你写的 Java 服务里那种"调下游接口 → 拿到响应 → 再决定下一步调哪个接口"的编排逻辑，只是"决定下一步"这件事从你写死的代码变成了 LLM 现场推理）。它把每一步拆成三个动作：</p>
+
+<ul>
+<li><strong>Reason（思考）</strong>：模型基于当前对话上下文推理"我现在缺什么信息 / 该做什么"；</li>
+<li><strong>Act（行动）</strong>：模型输出一个或多个工具调用请求（tool calls），由应用执行；</li>
+<li><strong>Observe（观察）</strong>：工具结果回填到对话，供模型下一轮思考。</li>
+</ul>
+
+<p>循环持续到模型某轮不再请求工具、直接给出自然语言答案为止——这就是 <strong>Agent Loop（智能体循环）</strong>，也是 ReAct 与"一次性 Function Calling"的本质区别：Function Calling 只调一次工具，ReAct 是"多轮工具调用 + 推理"的闭环。</p>
+
+<div class="tip">面试高频结论：ReAct 每步思考都带全局上下文，灵活、适合探索式任务，但 Token 消耗高、易跑偏；Plan-Execute 是"先一次性规划再逐步执行"，Token 更省但执行偏差难修正。选型口径：探索式/未知路径任务用 ReAct，结构清晰的多步任务用 Plan-Execute，高质量场景再叠加 Reflection 审查循环。</div>
+
+<h2>二、最小可运行 ReAct demo：Spring AI 1.1.x 开箱循环（25min）</h2>
+
+<p>Spring AI 1.1.x 下你不需要手写循环——<code>ChatClient</code> 传入工具后，框架自动完成"请求模型 → 发现 tool_calls → 执行工具 → 结果回填 → 再次请求模型"的全部往返。你只做两件事：定义工具、发起对话。</p>
+
+<h3>2.1 定义两个业务工具（@Tool 注解）</h3>
+
+<pre><code>import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
+import java.util.Map;
+
+public class ECommerceTools {
+
+    // 工具一：订单查询（信息检索类）
+    @Tool(description = "按订单号查询订单状态与金额，订单号格式 SO-2026XXXX")
+    public String queryOrder(
+            @ToolParam(description = "订单号，例如 SO-20260001") String orderId) {
+        // 实际项目中调用订单服务 / 查库；demo 返回模拟数据
+        return "订单 " + orderId + "：已发货，金额 299.00 元，物流中通 YT7623";
+    }
+
+    // 工具二：库存查询（信息检索类）
+    @Tool(description = "按商品编码查询当前库存数量与可售状态")
+    public String checkStock(
+            @ToolParam(description = "商品编码，例如 SKU-889") String sku) {
+        return "商品 " + sku + "：库存 42 件，可售";
+    }
+}</code></pre>
+
+<div class="tip">工具的 <code>description</code> 不是注释，是给模型看的"使用说明书"——模型完全靠它决定何时调用、传什么参数。描述含糊 = 调用错误率高，这与面试题"工具描述设计原则"直接呼应。</div>
+
+<h3>2.2 ChatClient 发起 ReAct 循环</h3>
+
+<pre><code>import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.stereotype.Service;
+
+@Service
+public class ReActAgentService {
+
+    private final ChatClient chatClient;
+
+    public ReActAgentService(ChatClient.Builder builder) {
+        this.chatClient = builder
+                .build();
+    }
+
+    public String ask(String question) {
+        return chatClient.prompt()
+                .user(question)
+                .tools(new ECommerceTools())   // 注册工具，循环由框架自动驱动
+                .call()
+                .content();
+    }
+}
+
+// 调用示例：问一个必须组合两个工具才能回答的问题
+// ask("帮我看下订单 SO-20260001 里商品 SKU-889 还能不能补货，给出补货建议");
+// 模型轨迹：Reason(需先查订单拿商品) → Act(queryOrder) → Observe(订单内容)
+//        → Reason(需查库存) → Act(checkStock) → Observe(库存 42 可售)
+//        → Reason(信息足够) → 最终自然语言答案（循环结束）</code></pre>
+
+<p>开日志（开启 Spring AI 的 <code>org.springframework.ai</code> DEBUG 日志）就能看到完整的"思考-行动-观察"轨迹：每轮请求携带工具定义，模型响应携带 tool_calls，工具结果以 <code>role=tool</code> 消息回填——这套消息协议与 LangChain4j 的 <code>AiServices</code> 是同构的，只是框架替你管了循环。</p>
+
+<h3>2.3 工具失败怎么办：错误回喂 vs 直接抛出</h3>
+
+<p>Spring AI 1.1.x 提供 <code>ToolExecutionExceptionProcessor</code> 扩展点（默认自动配置）：RuntimeException 的错误信息默认回喂给模型（模型可据此修正参数重试），受检异常直接抛给调用方。这正是"工具失败分类处理"的开箱地基——瞬时错误重试、参数错误让模型自纠，都可以挂在它上面。</p>
+
+<pre><code>@Configuration
+public class ToolErrorPolicyConfig {
+
+    @Bean
+    public ToolExecutionExceptionProcessor toolExecutionExceptionProcessor() {
+        // alwaysThrow=false：错误信息作为工具结果回喂模型，让模型自我修正
+        return new DefaultToolExecutionExceptionProcessor(false);
+    }
+}</code></pre>
+
+<h2>三、死循环防护三方法（13min）</h2>
+
+<p>ReAct 的致命风险是循环不收敛：模型反复调用同一工具、Token 烧穿、请求挂死。Spring AI 1.1.x 没有内置"最大迭代次数"配置键（镜像实证），防护三方法需要应用层落地。工程上推荐"手动循环接管"，把每一轮变成可观测、可打断的显式代码：</p>
+
+<h3>方法一：最大步数上限（循环计数器）</h3>
+
+<pre><code>import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.model.tool.ToolCallingManager;
+import java.util.ArrayList;
+import java.util.List;
+
+public String askWithGuard(String question, ChatModel chatModel,
+                           ToolCallingManager toolCallingManager) {
+    int MAX_STEPS = 8;                                  // 方法一：最大步数
+    List&lt;Message&gt; conversation = new ArrayList&lt;&gt;();
+    conversation.add(new UserMessage(question));
+
+    for (int step = 0; step &lt; MAX_STEPS; step++) {
+        ChatResponse response = chatModel.call(new Prompt(conversation, toolOptions));
+        if (response.hasToolCalls()) {                  // 模型请求工具
+            ToolExecutionResult result =
+                    toolCallingManager.executeToolCalls(new Prompt(conversation, toolOptions));
+            conversation = new ArrayList&lt;&gt;(result.conversationHistory()); // 结果已回填
+        } else {
+            return response.getResult().getOutput().getText(); // 正常收敛
+        }
+    }
+    return "已达最大步数上限，终止执行并转人工处理";       // 防护触发：降级出口
+}</code></pre>
+
+<div class="tip">⚠️ 自研标注：手动循环 + 步数计数属于应用层防护（对标企业级 Agent 框架的 Loop Engineering 治理：上下文/状态/预算/工具/终止五类），非框架开箱；待 Spring AI 2.x 可迁移到 ToolCallingAdvisor 的 doBeforeCall 钩子实现同等拦截，业务代码不用重写。</div>
+
+<h3>方法二：Token / 费用预算（累计超限即熔断）</h3>
+
+<p>每轮从模型响应的 usage 元数据累计 Token 消耗（类比 MySQL 慢查询预算：超 cost 阈值直接 kill 查询），超过预算立即终止并降级：</p>
+
+<pre><code>int usedTokens = 0;
+int TOKEN_BUDGET = 20_000;
+
+// 每轮循环内：
+usedTokens += response.getMetadata().getUsage().getTotalTokens();
+if (usedTokens &gt; TOKEN_BUDGET) {
+    return "Token 预算耗尽，终止循环";                  // 防护触发
+}</code></pre>
+
+<h3>方法三：单步超时 + 全局 deadline</h3>
+
+<pre><code>long GLOBAL_DEADLINE = System.currentTimeMillis() + 60_000;  // 全局 60s
+
+// 单步：工具执行用 CompletableFuture 包一层
+String result = CompletableFuture
+        .supplyAsync(() -&gt; tool.execute(args))
+        .get(5, TimeUnit.SECONDS);                    // 单步超时 5s
+
+// 每轮循环开始前检查：
+if (System.currentTimeMillis() &gt; GLOBAL_DEADLINE) {
+    return "全局时间预算耗尽，终止循环";               // 防护触发
+}</code></pre>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>防护方法</th><th>类比已有知识</th><th>触发动作</th></tr></thead>
+<tbody>
+<tr><td>最大步数</td><td>重定向次数上限（Nginx max_fails / 循环 break 条件）</td><td>终止 + 转人工/降级话术</td></tr>
+<tr><td>Token 预算</td><td>慢 SQL 超预算 kill（MySQL cost 阈值）</td><td>终止 + 记录烧钱轨迹</td></tr>
+<tr><td>单步超时 + 全局 deadline</td><td>HTTP 客户端 connect/read timeout + 接口整体超时</td><td>中断单步 / 终止全局</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>四、验收清单与面试口述（5min）</h2>
+
+<ul>
+<li>能跑通"提问 → ReAct 循环调用 ≥2 个工具 → 给出答案"的 demo，日志可见完整 Reason→Act→Observe 轨迹；</li>
+<li>能口述死循环防护三方法（步数 / Token 预算 / 超时+deadline）与触发后的降级动作；</li>
+<li>能口述 Plan-Execute vs ReAct 选型、Agent vs Workflow（Agent=模型动态决定路径，Workflow=代码写死路径），并说清 Function Call 底层：LLM 只输出"要调哪个工具 + 参数 JSON"，执行永远发生在你的应用侧。</li>
+</ul>
+
+<h2>📝 术语表</h2>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>术语</th><th>一句话解释（桥接已有知识）</th></tr></thead>
+<tbody>
+<tr><td>ReAct</td><td>让 LLM 每步"先推理再调工具"的循环范式，类似把 Java 里写死的编排 if-else 换成 LLM 现场决策。</td></tr>
+<tr><td>Agent Loop（智能体循环）</td><td>模型↔工具的多轮往返直到给出最终答案，对应 Spring AI 的 Tool-Calling Loop。</td></tr>
+<tr><td>ToolCallingManager</td><td>Spring AI 中负责"找到工具→执行→回填结果"生命周期的接口，类似 MyBatis 的 Executor 角色。</td></tr>
+<tr><td>ToolExecutionExceptionProcessor</td><td>工具报错时的处理策略扩展点：错误回喂模型自纠 or 直接抛出，类似全局异常处理器。</td></tr>
+<tr><td>returnDirect</td><td>工具结果是否跳过模型直接返回调用方，类似缓存命中直接短路返回。</td></tr>
+<tr><td>Plan-Execute</td><td>先让 LLM 一次性生成完整计划再逐步执行的模式，对比 ReAct"边走边看"，类似先出施工图再动工。</td></tr>
+<tr><td>Agent vs Workflow</td><td>路径由模型动态决定是 Agent，由代码写死是 Workflow，类似动态路由 vs 静态路由表。</td></tr>
+<tr><td>Loop Engineering</td><td>对循环的五类治理：上下文/状态/预算/工具/终止，本文三方法属于预算与终止治理。</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>教程来源</h2>
+
+<ol class="src">
+<li>Spring AI 官方文档 · Tool Calling（1.1 版本化页面，本篇主线 API 与版本断言来源）: https://docs.spring.io/spring-ai/reference/1.1/api/tools.html</li>
+<li>Spring 官方博客 · Spring AI 1.1 GA Released（1.1 GA 能力清单：工具调用与传输支持）: https://spring.io/blog/2025/11/12/spring-ai-1-1-GA-released/</li>
+<li>ReAct 原始论文 · ReAct: Synergizing Reasoning and Acting in Language Models: https://arxiv.org/abs/2210.03629</li>
+<li>CSDN · Spring AI 2.0 Tool Calling 到底怎么跑起来的：从 @Tool 到两次模型调用（循环机制对照，注意版本时效：2.0 架构）: https://blog.csdn.net/xuan_lu/article/details/169367180</li>
+<li>卡码笔记 · Agent 大厂面试题汇总（ReAct / Function Calling / Agent vs Workflow 真题）: https://notes.kamacoder.com/interview/llm/agent_interview.html</li>
+<li>路线图推荐项目 · spring-ai-alibaba（Graph 官方 ReAct / Supervisor 示例，Maven 2026-03 持续发布）: https://github.com/alibaba/spring-ai-alibaba</li>
+<li>仓库官方文档镜像 · docs/springai-official/1.1/api/tools.md（对齐 Spring AI 1.1 GA，2026-12-01 补抓入镜像）: https://docs.spring.io/spring-ai/reference/1.1/api/tools.html</li>
+</ol>
+
+<footer>Phase 2 · 第 126/168 天 · 专属融合教程 · 2026-12-01 生成 · Phase2 Agent 进阶（ReAct + 死循环防护）</footer>
+
+</div>
+</body>
+</html>

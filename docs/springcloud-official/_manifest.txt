@@ -1,0 +1,5 @@
+https://docs.spring.io/spring-cloud-gateway/reference/spring-cloud-gateway.html
+https://docs.spring.io/spring-cloud-circuitbreaker/reference/spring-cloud-circuitbreaker.html
+OK https://docs.spring.io/spring-cloud-gateway/reference/index.html
+OK https://docs.spring.io/spring-cloud-circuitbreaker/reference/index.html
+# failed https://docs.spring.io/spring-cloud-gateway/reference/spring-cloud-gateway/server-exchange.html (http 404, 2026-12-01)

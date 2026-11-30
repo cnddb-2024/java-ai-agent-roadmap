@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MCP 协议实战：Spring AI 1.1.x 写一个能被任意客户端调用的 MCP Server（Phase2 差异化筹码）</title>
+<style>
+:root {
+  --bg: #fafaf7;
+  --bg2: #f3f1ea;
+  --ink: #1a1a1a;
+  --muted: #6b6b6b;
+  --accent: #b8860b;
+  --accent2: #2c3e50;
+  --rule: #e0ddd3;
+  --code-bg: #1c2128;
+  --code-ink: #e6edf3;
+}
+* { box-sizing: border-box; }
+body {
+  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.7;
+  margin: 0;
+  padding: 0;
+}
+.container { max-width: 880px; margin: 0 auto; padding: 48px 32px 80px; }
+.hero { border-left: 4px solid var(--accent); padding: 8px 0 8px 20px; margin-bottom: 40px; }
+.hero .phase { color: var(--accent); font-weight: 600; font-size: 0.9rem; letter-spacing: 0.05em; text-transform: uppercase; }
+.hero h1 { font-size: 1.85rem; margin: 8px 0 12px; line-height: 1.3; }
+.hero .meta { color: var(--muted); font-size: 0.92rem; }
+.hero .meta strong { color: var(--ink); }
+h2 { font-size: 1.3rem; margin-top: 44px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
+h3 { font-size: 1.08rem; margin-top: 28px; color: var(--accent2); }
+p { margin: 12px 0; }
+ul, ol { padding-left: 24px; }
+li { margin: 6px 0; }
+code {
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  background: var(--bg2);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+pre {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  padding: 18px 20px;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 16px 0;
+}
+pre code {
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  white-space: pre;
+  display: block;
+}
+table { border-collapse: collapse; margin: 16px 0; font-size: 0.92rem; width: 100%; }
+th, td { border: 1px solid var(--rule); padding: 10px 12px; text-align: left; white-space: nowrap; }
+th { background: var(--bg2); font-weight: 600; }
+.table-wrap { overflow-x: auto; margin: 16px 0; -webkit-overflow-scrolling: touch; }
+.table-wrap table { margin: 0; min-width: max-content; }
+.tip { background: var(--bg2); border-left: 3px solid var(--accent); padding: 12px 16px; border-radius: 0 6px 6px 0; margin: 16px 0; font-size: 0.94rem; }
+.src li { margin: 8px 0; font-size: 0.9rem; }
+.src a { color: var(--accent2); word-break: break-all; }
+footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="hero">
+  <div class="phase">Phase 2 · 第 126 天 · 差异化筹码</div>
+  <h1>MCP 协议实战：Spring AI 1.1.x 写一个能被任意客户端调用的 MCP Server（Phase2 差异化筹码）</h1>
+  <div class="meta">总预估时长：<strong>约 60min</strong>（协议原理 15min / 编写 MCP Server 20min / 跨客户端验证 15min / 验收与面试口述 10min） · 技术栈：Spring AI 1.1.x + Spring Boot 3.3</div>
+</div>
+
+<h2>立项三问</h2>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>问题</th><th>结论（证据见教程来源）</th></tr></thead>
+<tbody>
+<tr><td>当前版本有什么？</td><td>Spring AI 1.1.x 开箱 MCP Server Boot Starter：<code>spring-ai-starter-mcp-server-webmvc</code> 配 <code>spring.ai.mcp.server.protocol=STREAMABLE</code> 即启用 Streamable HTTP 传输（1.1 GA 官方博客 + 1.1 版本化文档实证）；<code>@McpTool</code> 注解自动生成 JSON Schema 并暴露工具；支持 SYNC/ASYNC 服务类型与 stdio/SSE/Streamable HTTP 三种传输。</td></tr>
+<tr><td>更高 GA 版本有什么？</td><td>最新 GA 为 2.1.0（Maven Central 实证，M 里程碑不计）。2.0 起 SSE 传输标记 deprecated、推荐统一用 STREAMABLE，并新增 STATELESS 无状态模式（适合微服务/云原生部署）；注解与 starter 用法延续。</td></tr>
+<tr><td>为什么不用更高版本？</td><td>本项目与 Spring Boot 3.3 BOM 对齐锁定 1.1.x；本任务核心诉求（写一个可被任意客户端调用的 MCP Server + STREAMABLE 传输）在 1.1 GA 已完整开箱；2.x 的差异主要是传输收敛与无状态模式，作为升级路线参考，不构成切换理由。</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>一、MCP 是什么：给 LLM 接工具的 USB-C（15min）</h2>
+
+<p><strong>MCP（Model Context Protocol，模型上下文协议）</strong>是 Anthropic 开放的标准协议——类比：你熟悉的 JDBC。各家数据库方言不同，JDBC 把"连数据库"统一成一个标准接口；同样，各家模型/Agent 连工具的方式五花八门，MCP 把"连工具"统一成标准协议。<strong>写一次 MCP Server，任何 MCP 客户端（Claude Desktop、Cursor、Inspector、其他 Agent）都能发现并调用你的工具</strong>——这正是"能被任意客户端调用"的含义，也是你区别于"只会 Function Call"候选人的差异化筹码。</p>
+
+<h3>1.1 三层架构：Host - Client - Server</h3>
+
+<ul>
+<li><strong>Host（宿主）</strong>：跑模型的入口应用（如 Claude Desktop、你的智能客服项目），类比浏览器；</li>
+<li><strong>Client（客户端）</strong>：Host 内部维护的连接器，1:1 对接一个 Server，类比 JDBC Connection；</li>
+<li><strong>Server（服务端）</strong>：暴露工具/资源的服务进程，类比提供标准 JDBC 驱动的数据库。</li>
+</ul>
+
+<h3>1.2 消息格式与传输：JSON-RPC 2.0 over stdio / Streamable HTTP</h3>
+
+<p>MCP 的消息体是 <strong>JSON-RPC 2.0</strong>（一种"用 JSON 表示的方法调用+响应"格式，类比 HTTP+REST，但只约定请求/响应/通知三种消息）。连接通道有两种主流传输，选型口径：</p>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>传输方式</th><th>类比</th><th>适用场景</th><th>1.1.x 配置</th></tr></thead>
+<tbody>
+<tr><td>stdio 标准输入输出</td><td>进程间管道（同机）</td><td>本地工具、桌面客户端集成</td><td>starter: spring-ai-starter-mcp-server，<code>spring.ai.mcp.server.stdio=true</code></td></tr>
+<tr><td>Streamable HTTP</td><td>HTTP 长连接+可恢复流（远程）</td><td>远程服务、多客户端共享、微服务部署</td><td>starter: spring-ai-starter-mcp-server-webmvc，<code>spring.ai.mcp.server.protocol=STREAMABLE</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>1.3 三类能力与 MCP vs Function Call</h3>
+
+<p>Server 可暴露三类能力：<strong>Tools</strong>（可执行函数，模型决定何时调）、<strong>Resources</strong>（可读数据，类 GET 接口）、<strong>Prompts</strong>（可复用提示词模板）。与 Function Call 的本质区别：Function Call 是"模型输出调用意图、应用自己定义并执行"的<strong>进程内私有约定</strong>；MCP 是<strong>跨进程标准协议</strong>——工具在哪台机器、什么语言写的都不重要，客户端按协议发现和调用（tools/list → tools/call），还带版本协商（initialize）、能力协商、通知机制。</p>
+
+<div class="tip">面试高频：MCP 连接生命周期 initialize → initialized → tools/list → tools/call；错误处理分三层（传输层断连 / 协议层 JSON-RPC 错误码 / 应用层 isError:true）；stdio 场景 stdout 专用于 JSON-RPC 消息、调试日志必须写 stderr——这些工程细节是字节/腾讯/百度一面的热点。</div>
+
+<h2>二、用 1.1.x starter 写 MCP Server（20min）</h2>
+
+<h3>2.1 引入 starter 依赖</h3>
+
+<pre><code>&lt;!-- pom.xml --&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.ai&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-ai-starter-mcp-server-webmvc&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+
+<h3>2.2 用 @McpTool 注解暴露两个工具</h3>
+
+<pre><code>import org.springframework.ai.tool.annotation.McpTool;
+import org.springframework.ai.tool.annotation.McpToolParam;
+import org.springframework.stereotype.Service;
+
+@Service
+public class DocQueryMcpTools {
+
+    // 工具一：知识库文档检索（信息检索类）
+    @McpTool(name = "search_knowledge_base",
+             description = "在公司知识库中按关键词检索文档，返回最相关的段落列表")
+    public String searchKnowledgeBase(
+            @McpToolParam(description = "检索关键词，例如'报销流程'", required = true)
+            String keyword) {
+        // 实际项目中调用向量库检索链路（项目1 已建好）；demo 返回模拟数据
+        return "[1] 报销流程 v3.2：先拍照发票→OA 提单→部门审批→财务复核…";
+    }
+
+    // 工具二：订单状态查询（信息检索类）
+    @McpTool(name = "get_order_status",
+             description = "按订单号查询订单当前状态与物流信息")
+    public String getOrderStatus(
+            @McpToolParam(description = "订单号，例如 SO-20260001", required = true)
+            String orderId) {
+        return "订单 " + orderId + "：已发货，物流中通 YT7623";
+    }
+}</code></pre>
+
+<h3>2.3 application.yml：启用 Streamable HTTP 传输</h3>
+
+<pre><code>spring:
+  ai:
+    mcp:
+      server:
+        protocol: STREAMABLE          # 1.1 GA 支持：streamable-http 传输
+        name: doc-query-mcp-server
+        version: 1.0.0
+        type: SYNC                    # 同步服务（请求-响应模式）</code></pre>
+
+<p>启动应用后，Server 即可被任意 MCP 客户端连接：<code>@McpTool</code> 方法自动生成 JSON Schema（参数名/类型/描述都来自注解），并通过协议的 tools/list 接口对外发现。stdio 传输（<code>spring-ai-starter-mcp-server</code> + <code>stdio: true</code>）用于"Server 作为子进程被桌面客户端拉起"的场景，注意此时 stdout 专用于协议消息，调试日志要写 stderr。</p>
+
+<h2>三、跨客户端验证：MCP Inspector + JSON-RPC（15min）</h2>
+
+<p><strong>MCP Inspector</strong>（官方调试工具，类比 Postman）验证"任意客户端可调用"：</p>
+
+<pre><code># 终端运行 Inspector，Web UI 中连接 http://localhost:8080
+npx @modelcontextprotocol/inspector</code></pre>
+
+<p>验证三步（对应协议生命周期）：<strong>initialize</strong>（握手+版本/能力协商）→ <strong>tools/list</strong>（发现 search_knowledge_base、get_order_status 两个工具及其 Schema）→ <strong>tools/call</strong>（传参调用并拿到结果）。底层 JSON-RPC 2.0 消息长这样：</p>
+
+<pre><code>-- 请求：tools/call
+{"jsonrpc":"2.0","id":1,"method":"tools/call",
+ "params":{"name":"get_order_status",
+           "arguments":{"orderId":"SO-20260001"}}}
+
+-- 响应：成功（应用层结果）
+{"jsonrpc":"2.0","id":1,
+ "result":{"content":[{"type":"text",
+           "text":"订单 SO-20260001：已发货，物流中通 YT7623"}]}}</code></pre>
+
+<div class="tip">再加一层 Java 客户端闭环（可选加分项）：引入 <code>spring-ai-starter-mcp-client-webmvc</code>，用 MCP Client 连接自己的 Server，把工具挂到 ChatClient 上——"我的 Agent 通过标准协议调用我写的 MCP Server"，这就形成了 MCP vs Function Call 对比面试题的完整实证。</div>
+
+<h2>四、验收清单与面试口述（10min）</h2>
+
+<ul>
+<li>MCP Server 能被 MCP Inspector（或任意 MCP 客户端）发现并成功调用两个工具；</li>
+<li>能口述 MCP vs Function Call 本质区别（跨进程标准协议 vs 进程内私有约定）与 Host-Client-Server 三层架构；</li>
+<li>能讲清 stdio vs Streamable HTTP 传输选型（本地子进程 vs 远程多客户端）、连接生命周期与三层错误处理。</li>
+</ul>
+
+<h2>📝 术语表</h2>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>术语</th><th>一句话解释（桥接已有知识）</th></tr></thead>
+<tbody>
+<tr><td>MCP</td><td>LLM 连工具的标准开放协议，类比 JDBC：数据库方言各异→JDBC 统一接口；工具调用方式各异→MCP 统一协议。</td></tr>
+<tr><td>JSON-RPC 2.0</td><td>用 JSON 表示"方法调用+响应+通知"的消息格式，类比 HTTP+REST 但只约定三种消息体。</td></tr>
+<tr><td>Host / Client / Server</td><td>宿主应用（跑模型）→ 连接器（1:1 管一条连接）→ 工具服务；类比浏览器 / HTTP 客户端 / Web 服务。</td></tr>
+<tr><td>Tools / Resources / Prompts</td><td>MCP 三类能力：可执行函数 / 可读数据 / 提示词模板；类比 POST 接口 / GET 接口 / 配置模板。</td></tr>
+<tr><td>stdio 传输</td><td>用进程标准输入输出当通信管道，Server 作为客户端子进程启动，适合本地工具。</td></tr>
+<tr><td>Streamable HTTP 传输</td><td>HTTP POST+GET 上带可恢复 SSE 流的远程传输，支持多客户端与断线重连，适合生产部署。</td></tr>
+<tr><td>MCP Inspector</td><td>官方调试工具，类比 Postman：可视化握手、发现工具、调用工具、看原始消息。</td></tr>
+<tr><td>JSON Schema</td><td>描述参数结构的标准格式，@McpTool 自动生成，模型据此知道传什么参数，类比接口文档的参数表。</td></tr>
+<tr><td>initialize 握手</td><td>连接建立后的第一轮消息：版本与能力协商，类比 JDBC 连接建立时协商事务隔离级别。</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>教程来源</h2>
+
+<ol class="src">
+<li>Spring AI 官方文档 · MCP Server Boot Starter（1.1 版本化页面，本篇 starter/配置键断言来源）: https://docs.spring.io/spring-ai/reference/1.1/api/mcp/mcp-server-boot-starter-docs.html</li>
+<li>Spring AI 官方文档 · MCP Annotations（1.1 版本化页面，@McpTool/@McpToolParam 用法）: https://docs.spring.io/spring-ai/reference/1.1/api/mcp/mcp-annotations-server.html</li>
+<li>Spring 官方博客 · Spring AI 1.1 GA Released（1.1 GA 传输能力清单：stdio/SSE/Streamable HTTP）: https://spring.io/blog/2025/11/12/spring-ai-1-1-GA-released/</li>
+<li>MCP 官网 · 协议规范与概念介绍: https://modelcontextprotocol.io/introduction</li>
+<li>MCP 官方示例仓库 · modelcontextprotocol/servers（参考实现与 Inspector）: https://github.com/modelcontextprotocol/servers</li>
+<li>DataCamp · MCP 面试题：从入门到高级 2026（连接生命周期/错误三层/工具投毒）: https://www.datacamp.com/zh/blog/mcp-interview-questions</li>
+<li>路线图推荐项目 · spring-ai-alibaba/examples（官方示例集，含 MCP 示例）: https://github.com/spring-ai-alibaba/examples</li>
+<li>仓库官方文档镜像 · docs/springai-official/1.1/api/mcp/（对齐 Spring AI 1.1 GA，2026-12-01 补抓入镜像）: https://docs.spring.io/spring-ai/reference/1.1/api/mcp/mcp-overview.html</li>
+</ol>
+
+<footer>Phase 2 · 第 126/168 天 · 专属融合教程 · 2026-12-01 生成 · Phase2 差异化筹码（MCP Server 实战）</footer>
+
+</div>
+</body>
+</html>
