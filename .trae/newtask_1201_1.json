@@ -1,0 +1,13 @@
+{
+  "summary": "项目1 微服务化改造实战：Spring Cloud Gateway 统一路由 RAG 服务 + CircuitBreaker 熔断降级接入（项目1 微服务化第二步，Phase2 工程化补齐）",
+  "description": "【学习目标】该任务对应Phase2（验收映射2），目标是把项目1（生产级 RAG）拆出的服务接入 Spring Cloud Gateway 统一路由，并用 Spring Cloud CircuitBreaker（Resilience4J）为检索/LLM 调用链加熔断与降级 fallback，完成项目1 微服务化改造的关键一步。\n【知识点】Gateway 路由断言与过滤器 / lb://负载均衡路由 / CircuitBreaker GatewayFilter Factory / Resilience4J 熔断参数（滑动窗口/半开/失败率阈值）/ fallbackUri 降级接口 / 熔断与限流（已学 RequestRateLimiter）的分层配合\n【学习资源】Spring Cloud Gateway 官方文档（已镜像 docs/springcloud-official/spring-cloud-gateway/reference/index.md，对齐 4.3.5）: https://docs.spring.io/spring-cloud-gateway/reference/index.html ；Spring Cloud CircuitBreaker 官方文档（已镜像 docs/springcloud-official/spring-cloud-circuitbreaker/reference/index.md）: https://docs.spring.io/spring-cloud-circuitbreaker/reference/index.html ；Resilience4J 官方文档: https://resilience4j.readme.io/docs\n【验收标准】能跑通 Gateway 路由到 RAG 服务的完整请求链；能口述熔断器三态转换与参数含义；LLM 服务故意超时时能触发降级 fallback 并返回兜底响应\n【相关面试题】Agent Loop 可靠性治理（第一梯队，单步超时与降级兜底关联）；微服务网关与熔断设计（第二梯队，Java 通用）\n【立项三问】当前版本有什么: Spring Cloud Gateway 4.3.x（最新 GA 4.3.5，Maven Central 实证）开箱 CircuitBreaker GatewayFilter Factory 与 fallbackUri，Resilience4J 支持阻塞与响应式；更高 GA 版本有什么: 4.3.5 即当前最新 GA release，无更高 GA 系列（M 里程碑不算）；为什么不用更高版本: 不适用，按项目 Spring Boot 3.x + Spring Cloud BOM 锁定版本对齐即可，Gateway/CircuitBreaker 能力在 4.3.x 已开箱齐备",
+  "due": {
+    "timestamp": "1796256000000",
+    "is_all_day": true
+  },
+  "tasklists": [
+    {
+      "tasklist_guid": "5a08bfe3-e67f-49d7-9a33-f5681f22648d"
+    }
+  ]
+}

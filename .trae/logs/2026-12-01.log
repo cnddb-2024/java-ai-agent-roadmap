@@ -1,0 +1,71 @@
+# 每日维护运行日志 2026-12-01
+
+- 执行方式：远程沙箱无人值守会话；TZ=Asia/Shanghai；TODAY=2026-12-01，DAY_NUM=126，PHASE=2（snapshot 顶层 current_phase=2 读取，非迁移兜底）
+- 时间戳：TODAY_TS=1796083200000 / TOMORROW_TS=1796169600000 / DAY_AFTER_TS=1796256000000（全程复用，未重复计算）
+
+## 步骤1-2 拉取仓库与日志目录
+- git clone 成功（远程 HEAD=71c68b0 chore(weekly): 2026-11-22 内容刷新）；mkdir -p .trae/logs 成功
+
+## 步骤3 初始化
+- TODAY/DAY_NUM/PHASE/三个时间戳一次性计算完成，写入本日志留档
+
+## 步骤4 飞书鉴权
+- `lark-cli auth status`（含 --as user）在本环境返回"credentials are provided externally and do not support interactive management"，属已知环境限制（该子命令不可用），非鉴权失败
+- 以实际 API 调用验证：`task tasklists list --as user` 成功（identity=user），清单"Java AI Agent 转型学习计划" guid=5a08bfe3-e67f-49d7-9a33-f5681f22648d（与 .trae/feishu_cache.json 缓存一致），本次运行继续。未触发 RequestAuthorization
+
+## 步骤5 更新反馈层
+- 5.1 today-marker：Phase 2 · 第 110 天 → 第 126 天（任务驱动文案保留）✓
+- 5.2 __RADAR_GAP__.me：[88,40,65,40,69,70,64] → [88,40,67,47,69,73,64]（依据本日 NEW_DONE 三任务推进：RabbitMQ 异步入库 +4、Redis ChatMemory +3 → 分布式中间件 40→47；Redis ChatMemory 持久化 → Spring AI 65→67；asyncio 并发 → Python 70→73）✓
+- 5.3 __RADAR_DAILY__：保持 [0,0,0,0,0,0]（近 7 天 2026-11-24~12-01 assignments/ 无新增作业目录，最新为 2026-10-14）✓
+
+## 步骤6 采集飞书任务状态 + 扫描作业
+- 6.1 清单 guid：5a08bfe3-e67f-49d7-9a33-f5681f22648d（名称查找成功）
+- 6.2 飞书任务列表：50 个任务（含 completed）
+- 6.3 assignments/ 扫描：最新目录 2026-10-14（3 篇），近 7 天无新作业
+- 6.4 Diff（对比 .trae/snapshot.json 旧快照）：
+  - NEW_DONE=3：c3902111 RabbitMQ 异步文档入库实战（completed_at≈11-30）、4642a9f0 Redis 会话记忆与缓存实战（≈11-30）、c591988c Python asyncio 异步并发实战（≈11-30）
+  - VANISHED=0；NEW_APPEARED=0
+- 6.5 描述补写：当前 6 个活跃未完成任务 description 均非空（597~940 字符），无需补写
+- 本步骤未保存 snapshot（按规范 7.7 统一保存）
+
+## 步骤7 滑动窗口任务规划 + 拆解
+- 7.1 N=6（活跃未完成，无冻结任务）→ G = max(0, 9-6) = 3；无冻结可解冻，G'=3
+- 7.2/7.3 Phase 判定：PHASE=2（7.3.6 门控：Phase2 验收映射3 智能客服项目（按规范暂缓不立即创建）与映射4 口述自测未拆解、6 个未完成任务在途 → 不推进，current_phase 保持 2）
+- 新拆解 3 个任务（按 task-generation.md，主线 Spring AI 1.1.x，镜像+Maven Central 版本实证：Spring AI 最新 GA 2.1.0、Spring Cloud Gateway 最新 GA 4.3.5）：
+  1. f6ff9605-5f71-488f-bc8c-9f370f732586 项目1 微服务化改造实战：Spring Cloud Gateway 统一路由 RAG 服务 + CircuitBreaker 熔断降级接入（验收映射2；立项三问：Gateway 4.3.x 开箱 CircuitBreaker Filter Factory）
+  2. 0ed5d4f8-9496-4da4-8c06-fbd29cea46dc Micrometer 全链路追踪实战：Spring AI Observation 接入 gen_ai 指标 + Trace 跨服务串联（核心内容+验收映射5；立项三问：1.1.x 开箱 Observation/gen_ai 指标，更高 GA 2.1.0）
+  3. c7db1a93-5ed8-4a31-bfb7-0b04d35b607c 技术决策日志 #04：项目1 微服务拆分边界 + 熔断限流方案选型（Gateway+Resilience4j vs Sentinel）（贯穿线：距上个 Python 补齐任务已 6 个核心任务，本轮穿插决策日志；决策日志类省略立项三问）
+  - created_at（步骤7.3 设定）：1796078136127 / 1796078136128 / 1796078136129
+  - 技巧备注：create body 顶层 {summary,description,due,tasklists[]}（含清单 guid），与历史 newtask1.json 格式一致，创建即入清单（无需单独 task-add）
+  - 镜像补抓：docs/springcloud-official/（Gateway/CircuitBreaker reference index 2 页，http=200）；docs/springai-official/1.1/（1.1 版本化文档 5 页：tools、mcp-server-boot-starter、mcp-streamable-http、mcp-annotations-server、mcp-overview，http=200）；_manifest.txt 已追加
+- 7.4 汇总活跃未完成 9 个，按 created_at 排序：SpringCloud(0fa7ef57)→ReAct(084bb411)→MCP(a63ae1ea)→Multi-Agent(c5e65f5b)→Plan-Execute(e9d581b1)→SSE(ff5b5d22)→微服务化改造(f6ff9605)→Micrometer(0ed5d4f8)→决策日志#04(c7db1a93)；无第 10 个，无需冻结
+- 7.5 窗口锚定（无条件重写 due）：前3=2026-12-01（SpringCloud/ReAct/MCP，patch 成功）、中3=2026-12-02（Multi-Agent/Plan-Execute/SSE，patch 成功）、后3=2026-12-03（3 个新任务创建时即设）
+- 7.6 excluded.json 无复活（excluded_titles 仅 1 条误创建冻结项，本次无新增）
+- 7.7 snapshot.json 已保存：53 个任务（50 旧+3 新），全部字段 guid/summary/due/created_at/completed/frozen；顶层 current_phase=2、phase_model=task_driven、updated=2026-12-01。注：首次保存误用 6.2 旧拉取数据（缺新任务/旧 due），已重新拉取飞书后重建修正
+
+## 步骤8 融合教程生成
+- 8.1 待处理列表：今天 due 3 个（SpringCloud/ReAct/MCP）+ 逾期 0（窗口锚定后无逾期）= 3 个
+- 8.2 幂等三信号：git pull --rebase 因本地有未提交变更（本会话 5.x/7.x 产物）跳过，仅本地比对（记日志，不阻塞）
+  - SpringCloud 0fa7ef57：注册表命中（generated_at=2026-10-14）→ 跳过（不生成不评论）
+  - ReAct 084bb411：注册表未命中、assignments 无 react 相关 slug → 生成
+  - MCP a63ae1ea：注册表未命中、无 mcp 相关 slug → 生成
+- 8.3 生成 2 篇（主线 Spring AI 1.1.x，教程来源含官方 1.1 版本化文档页+官方博客，各 ≥5 条）：
+  1. assignments/2026-12-01/react-agent-tool-calling-loop/ReAct-Agent-实战：Spring-AI-Tool-Calling-Loop-实现-思考-行动-观察-循环-+.html（约 55min；@Tool+tools() 循环、ToolCallingManager 手动循环三防护、ToolExecutionExceptionProcessor；立项三问：1.1.x 开箱循环 vs 2.1.0 ToolCallingAdvisor 重构 vs BOM 锁 1.1.x）
+  2. assignments/2026-12-01/mcp-server-spring-ai/MCP-协议实战：Spring-AI-1.1.x-写一个能被任意客户端调用的-MCP-Server（Phase2-差异化.html（约 60min；@McpTool+webmvc starter+STREAMABLE、Inspector 验证、JSON-RPC 生命周期；立项三问：1.1 GA 开箱 STREAMABLE vs 2.1.0 SSE deprecated/STATELESS vs BOM 锁 1.1.x）
+  - Agent 校验 11.0~11.7 全部通过（表格 wrap/代码块纯文本/结构/来源数/视觉模板锚点/禁止元素；11.6 术语抽查通过，底部术语表齐备）
+- 8.4 git add assignments/ docs/ && commit "feat(tutorial): 2026-12-01 生成2篇融合教程（ReAct Agent 实战 / MCP Server 实战）"（9b12422）→ push main 成功
+- 8.5 飞书云盘上传（create-folder 三层 2026-12-01/{react-agent-tool-calling-loop,mcp-server-spring-ai}，date 目录 token=P70vfCG9MlUjOkdyYUVcg1MTnyc）：
+  - ReAct 教程 file_token=CiRUbJPKVor6W5xXt97cPpmMnqf url=https://my.feishu.cn/file/CiRUbJPKVor6W5xXt97cPpmMnqf
+  - MCP 教程 file_token=Rkagb25LfohcOGxnkBec7FTpnRg url=https://my.feishu.cn/file/Rkagb25LfohcOGxnkBec7FTpnRg
+  - 注册表写入两 guid 条目（feishu_url/feishu_file_token/feishu_folder_path/raw_url_status）+ 云盘目录缓存更新；commit "chore(registry): 2026-12-01 教程注册表更新"（ae3bb80）→ push 成功
+- 8.6 评论（单任务单命令，注册表无 feishu_comment_id 校验后发送）：
+  - ReAct comment_id=7714099255857646819；MCP comment_id=7714099275277274312
+  - 回写注册表 commit "chore(registry): 2026-12-01 回写教程评论 ID"（ffdac07）→ push 成功
+- 8.7 本地预览：2 篇复制到 /workspace/今日作业教程_2026-12-01/，http.server 8765 已启动（GET / = 200）。注：本环境无 OpenPreview 工具，URL 以汇报形式返回
+- 8.8 无教程生成失败
+- 术语白名单：15 个新术语入"待观察"组（ReAct 篇 7 + MCP 篇 8，维护记录追加）
+
+## 步骤9 写回与兜底
+- 9.1 本日志写入完成
+- 9.2 统一提交剩余变更（显式路径 add）：java-ai-agent-roadmap.html（today-marker）、assets/charts.js（me 数组）、.trae/snapshot.json、.trae/logs/2026-12-01.log、.trae/newtask_1201_{1,2,3}.json、skills/term-whitelist.md；commit "chore(daily): 2026-12-01 每日维护" → push main
+- 9.3 汇报本次运行结果（见会话答案）

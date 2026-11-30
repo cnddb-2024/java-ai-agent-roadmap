@@ -1,0 +1,13 @@
+{
+  "summary": "技术决策日志 #04：项目1 微服务拆分边界 + 熔断限流方案选型（Gateway+Resilience4j vs Sentinel，贯穿线）",
+  "description": "【学习目标】该任务对应Phase2贯穿线（配合项目1 微服务化改造），目标是复盘并落笔微服务拆分决策：哪些模块值得拆、哪些不值得，熔断限流为何选 Gateway+Resilience4j 而非 Sentinel，形成可面试口述的决策文档。\n【知识点】服务拆分粒度权衡（拆分收益 vs 分布式复杂度）/ 网关统一入口与路由边界 / Resilience4j vs Sentinel（功能面/控制台/生态兼容/运维成本）/ 熔断-限流-降级三层防线分层 / 决策记录格式：为什么选它/放弃了什么/代价是什么\n【学习资源】Resilience4J 官方文档: https://resilience4j.readme.io/docs ；Sentinel 官方 Wiki: https://sentinelguard.io/zh-cn/docs/introduction.html ；Spring Cloud Alibaba 参考文档: https://sca.aliyun.com/docs/2023/overview/ ；决策日志范本: 仓库 assignments/2026-08-22/tech-decision-log-01-vector-db/tutorial.html\n【验收标准】能写出结构完整的决策日志 #04（含三问：为什么选它/放弃了什么/代价是什么）；能口述若并发上万 QPS 或需要动态规则控制台时何时该换 Sentinel\n【相关面试题】Agent vs Workflow（第一梯队，服务边界取舍关联）；微服务拆分与高可用设计（第二梯队，Java 通用）",
+  "due": {
+    "timestamp": "1796256000000",
+    "is_all_day": true
+  },
+  "tasklists": [
+    {
+      "tasklist_guid": "5a08bfe3-e67f-49d7-9a33-f5681f22648d"
+    }
+  ]
+}

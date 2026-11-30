@@ -1,0 +1,13 @@
+{
+  "summary": "Micrometer 全链路追踪实战：Spring AI Observation 接入 gen_ai 指标 + Trace 跨服务串联追踪 LLM 调用链（Phase2 工程化补齐，验收映射5）",
+  "description": "【学习目标】该任务对应Phase2（核心内容最后一项+验收映射5），目标是掌握 Spring AI 基于 Micrometer Observation 的全链路可观测：暴露 gen_ai.* 指标、打通 ChatModel/向量库 span，并把 trace 跨微服务串联（traceparent 传播），让项目1 的 LLM 调用链可追踪可量化。\n【知识点】Observation API 低基数键进 metrics、高基数键进 traces / gen_ai.client.token.usage 与 gen_ai.client.operation 指标 / ChatModel 与 HTTP 层 span 嵌套 / traceparent 跨服务传播 / Micrometer Tracing + Zipkin/Tempo 桥接 / 流式调用 span 断链特例（ForkJoinPool 边界丢上下文）\n【学习资源】Spring AI Observability 官方文档（已镜像 docs/springai-official/observability/index.md）: https://docs.spring.io/spring-ai/reference/observability/index.html ；Micrometer Tracing 官方文档: https://docs.micrometer.io/tracing/reference/ ；Zipkin 快速开始: https://zipkin.io/pages/quickstart.html\n【验收标准】能跑通项目1 RAG 请求并在 Zipkin 看到完整 trace（网关→RAG 服务→LLM HTTP span 嵌套）；能口述流式调用 span 断链原因与规避；能答出 token usage 指标名与查看方式\n【相关面试题】RAG 评测三层指标（第一梯队，监控指标与评测口径关联）；Token 用量与成本治理（第二梯队）\n【立项三问】当前版本有什么: Spring AI 1.1.x 开箱 Observation 全链路（镜像 observability/index.md 实证：低/高基数键分离、gen_ai.client.token.usage 指标、traceparent 下传 AI 网关与推理服务）；更高 GA 版本有什么: 最新 GA 2.1.0（Maven Central 实证，2.1.0-M1/RC1/RC2 之后发布），Observability 体系延续且流式 span 断链有修复与文档说明；为什么不用更高版本: 2.x 调整了 API 包结构与配置键需迁移，学习期与项目 Spring Boot 3.x BOM 对齐用 1.1.x 稳定够用，2.1.0 作为升级路线参考",
+  "due": {
+    "timestamp": "1796256000000",
+    "is_all_day": true
+  },
+  "tasklists": [
+    {
+      "tasklist_guid": "5a08bfe3-e67f-49d7-9a33-f5681f22648d"
+    }
+  ]
+}
