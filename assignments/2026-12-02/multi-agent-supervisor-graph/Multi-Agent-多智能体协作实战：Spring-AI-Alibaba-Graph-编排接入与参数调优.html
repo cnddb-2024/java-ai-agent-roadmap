@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Multi-Agent 多智能体协作实战：Spring AI Alibaba Graph 编排接入与参数调优（Supervisor 委派模式，Phase2 Agent 进阶）</title>
+<style>
+:root {
+  --bg: #fafaf7;
+  --bg2: #f3f1ea;
+  --ink: #1a1a1a;
+  --muted: #6b6b6b;
+  --accent: #b8860b;
+  --accent2: #2c3e50;
+  --rule: #e0ddd3;
+  --code-bg: #1c2128;
+  --code-ink: #e6edf3;
+}
+* { box-sizing: border-box; }
+body {
+  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.7;
+  margin: 0;
+  padding: 0;
+}
+.container { max-width: 880px; margin: 0 auto; padding: 48px 32px 80px; }
+.hero { border-left: 4px solid var(--accent); padding: 8px 0 8px 20px; margin-bottom: 40px; }
+.hero .phase { color: var(--accent); font-weight: 600; font-size: 0.9rem; letter-spacing: 0.05em; text-transform: uppercase; }
+.hero h1 { font-size: 1.85rem; margin: 8px 0 12px; line-height: 1.3; }
+.hero .meta { color: var(--muted); font-size: 0.92rem; }
+.hero .meta strong { color: var(--ink); }
+h2 { font-size: 1.3rem; margin-top: 44px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
+h3 { font-size: 1.08rem; margin-top: 28px; color: var(--accent2); }
+p { margin: 12px 0; }
+ul, ol { padding-left: 24px; }
+li { margin: 6px 0; }
+code {
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  background: var(--bg2);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+pre {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  padding: 18px 20px;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 16px 0;
+}
+pre code {
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  white-space: pre;
+  display: block;
+}
+table { border-collapse: collapse; margin: 16px 0; font-size: 0.92rem; width: 100%; }
+th, td { border: 1px solid var(--rule); padding: 10px 12px; text-align: left; white-space: nowrap; }
+th { background: var(--bg2); font-weight: 600; }
+.table-wrap { overflow-x: auto; margin: 16px 0; -webkit-overflow-scrolling: touch; }
+.table-wrap table { margin: 0; min-width: max-content; }
+.tip { background: var(--bg2); border-left: 3px solid var(--accent); padding: 12px 16px; border-radius: 0 6px 6px 0; margin: 16px 0; font-size: 0.94rem; }
+.src li { margin: 8px 0; font-size: 0.9rem; }
+.src a { color: var(--accent2); word-break: break-all; }
+footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="hero">
+  <div class="phase">Phase 2 · Agent 进阶</div>
+  <h1>Multi-Agent 多智能体协作实战：Spring AI Alibaba Graph 编排接入与参数调优（Supervisor 委派模式，Phase2 Agent 进阶）</h1>
+  <div class="meta">总预估时长：<strong>约 55 min</strong>（依赖接入 10min · 模式认知 10min · Supervisor 实战 25min · 调优与口述 10min）</div>
+</div>
+
+<h2>〇、立项三问（动手前必读）</h2>
+<p><strong>1. 当前所用版本有什么？</strong> spring-ai-alibaba <strong>1.1.2.x</strong>（Maven Central 实证同线版本：1.1.2.0 / 1.1.2.1 / 1.1.2.2 / 1.1.2.3 / 1.1.2.4-security-fix）已<strong>开箱</strong>提供 Graph 运行时与多智能体编排：<code>StateGraph</code> + 条件边（graph-core 底层），以及 agent-framework 高层的 <code>SequentialAgent</code> / <code>ParallelAgent</code> / <code>LlmRoutingAgent</code> / <code>SupervisorAgent</code> 与 Handoffs、Agent-as-Tool 模式（官方文档实证，镜像 docs/springai-alibaba-official/）。Supervisor 循环路由、FINISH 终止、上下文占位符（<code>{outputKey}</code>）全部开箱。</p>
+<p><strong>2. 更高已发布 GA 版本有什么？</strong> Maven Central 实证 spring-ai-alibaba-bom 已发布 <strong>2.0.3.0、2.1.0.0、2.1.0.1</strong>（GA，2.0.0-M1.1 为里程碑不算）；更高 GA 线主要跟随 Spring AI 2.x 的底层升级与 A2A 注册增强，Supervisor 编排语义与 1.1.2.x 一致，无新增"必须升级才能用"的多智能体能力。</p>
+<p><strong>3. 为什么不用更高版本？</strong> 2.x 线要求配套 Spring AI 2.x 依赖矩阵，而当前项目栈（Spring Boot 3.5 + Spring AI 1.1.x + 此前全部任务成果）BOM 锁 1.1.x；升级意味着全项目依赖迁移，而 Supervisor 编排能力 1.1.2.x 已完全覆盖本任务需求——收益不抵迁移成本。主线锁定 <strong>1.1.2.2</strong>（官方示例 tag，文档与代码实证对齐）。</p>
+
+<h2>一、为什么需要 Multi-Agent（10min）</h2>
+<p>你已经用 Spring AI 跑通了 ReAct Agent（上一个任务）：单个 Agent 带着一套 <code>@Tool</code> 在循环里自主决策。但把所有工具塞给一个 Agent，很快会遇到三个痛点——这和你在项目1 里把单体 RAG 拆成微服务是<strong>同构问题</strong>：</p>
+<ul>
+  <li><strong>工具太多，选择变难</strong>：20 个工具的工具描述挤在一个 system prompt 里，模型选错工具的概率明显上升（类比：一个类里塞了 50 个方法，职责不清）。</li>
+  <li><strong>上下文膨胀</strong>：循环越跑越长，检索片段、工具结果、中间推理全堆在一个对话历史里，单 Agent 难以有效跟踪（类比：一个 Session 里存了所有业务的数据，越来越慢）。</li>
+  <li><strong>缺乏专业化</strong>：售前咨询和售后工单的说话方式、知识库、工具集完全不同，一个 Agent 无法同时"专"。</li>
+</ul>
+<p><strong>Multi-Agent</strong> 就是 Agent 世界的"微服务化"：把复杂应用拆成多个协同工作的专业化 Agent（每个 Agent 独立 prompt + 独立工具集 + 独立记忆边界），再由一个编排层把它们组装成工作流。拆分之后自然带来新代价——<strong>通信开销、状态一致性、调试观测难度</strong>（这正是面试必问的"Multi-Agent 相比单 Agent 的优势与新增复杂性"，第五节口述自查会再回到这三点）。</p>
+<div class="tip">面试锚点：快手真题「为什么很多 Agent 最终以 Workflow 形式实现而非完全自由规划」——Multi-Agent 编排越确定（Sequential/Parallel 越像 Workflow），越可控；越自主（Supervisor 让 LLM 动态路由），越灵活但越不可控。混合才是正确姿势。</div>
+
+<h2>二、Spring AI Alibaba 多智能体模式全景（10min）</h2>
+<p>spring-ai-alibaba 的 agent-framework 提供两组开箱模式（官方文档实证）：</p>
+<h3>2.1 交互模式：Tool Calling vs Handoffs</h3>
+<div class="table-wrap">
+<table>
+<thead><tr><th>模式</th><th>工作原理</th><th>控制流</th><th>使用场景</th></tr></thead>
+<tbody>
+<tr><td>Tool Calling（Agent-as-Tool）</td><td>Supervisor 把其他 Agent 当作<strong>工具</strong>调用；"工具"Agent 不与用户直接对话，只执行任务并返回结果</td><td>集中式：所有路由都经过调用方 Agent</td><td>任务编排、结构化工作流</td></tr>
+<tr><td>Handoffs（交接）</td><td>当前 Agent 决定把控制权转移给另一个 Agent，活动 Agent 随之变更，用户继续与新 Agent 交互</td><td>去中心化：Agent 可以改变谁来当活跃 Agent</td><td>跨领域对话、专家接管</td></tr>
+</tbody>
+</table>
+</div>
+<h3>2.2 编排 Agent：四种开箱 flow agent</h3>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Agent</th><th>执行方式</th><th>关键参数</th></tr></thead>
+<tbody>
+<tr><td>SequentialAgent 顺序</td><td>按 subAgents 列表顺序执行，上游输出经 <code>outputKey</code> 存入状态，下游用 <code>{outputKey}</code> 占位符引用</td><td><code>subAgents</code>、<code>outputKey</code></td></tr>
+<tr><td>ParallelAgent 并行</td><td>同一输入并行发给所有子 Agent，结果按 MergeStrategy 合并</td><td><code>mergeOutputKey</code>、<code>mergeStrategy</code></td></tr>
+<tr><td>LlmRoutingAgent 路由</td><td>LLM 根据输入与子 Agent 的 <code>description</code> <strong>单次</strong>路由到一个子 Agent，执行完即返回</td><td><code>description</code>（路由依据）、<code>subAgents</code></td></tr>
+<tr><td>SupervisorAgent 监督者</td><td>LLM 作监督者<strong>多步骤循环路由</strong>：每次路由一个子 Agent，子 Agent 执行完<strong>返回监督者</strong>，由监督者决定继续路由还是输出 FINISH 结束</td><td><code>systemPrompt</code> / <code>instruction</code>（可覆盖默认路由框架）</td></tr>
+</tbody>
+</table>
+</div>
+<div class="tip">Supervisor 与 LlmRoutingAgent 的本质区别：LlmRouting 是"一次分流"（选一个专家做完就结束），Supervisor 是"循环调度"（做完回来汇报，再决定下一步）——后者才能表达"先查订单、再查物流、最后总结"这类多步协作。</div>
+<p>另一个贯穿所有模式的核心机制是<strong>上下文工程</strong>：每个 Agent 看到什么由你精细控制——<code>includeContents</code>（子 Agent 是否携带父流程全部上下文，设 false 可隔离干扰）、<code>returnReasoningContent</code>（子 Agent 内部推理是否回传父流程，设 false 可显著减少上下文体积）、<code>outputKey</code> + 占位符（Agent 间数据传递）。</p>
+
+<h2>三、Supervisor 委派模式实战：客服场景（25min）</h2>
+<h3>3.1 依赖接入</h3>
+<p>BOM 锁 1.1.2.2（与官方示例 tag 对齐）。在你的 Spring Boot 3.5 项目 pom 中加入：</p>
+<pre><code>&lt;dependencyManagement&gt;
+    &lt;dependencies&gt;
+        &lt;dependency&gt;
+            &lt;groupId&gt;com.alibaba.cloud.ai&lt;/groupId&gt;
+            &lt;artifactId&gt;spring-ai-alibaba-bom&lt;/artifactId&gt;
+            &lt;version&gt;1.1.2.2&lt;/version&gt;
+            &lt;type&gt;pom&lt;/type&gt;
+            &lt;scope&gt;import&lt;/scope&gt;
+        &lt;/dependency&gt;
+    &lt;/dependencies&gt;
+&lt;/dependencyManagement&gt;
+
+&lt;dependencies&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;com.alibaba.cloud.ai&lt;/groupId&gt;
+        &lt;artifactId&gt;spring-ai-alibaba-starter-dashscope&lt;/artifactId&gt;
+    &lt;/dependency&gt;
+    &lt;!-- Graph 运行时（agent-framework 底座） --&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;com.alibaba.cloud.ai&lt;/groupId&gt;
+        &lt;artifactId&gt;spring-ai-alibaba-graph-core&lt;/artifactId&gt;
+    &lt;/dependency&gt;
+&lt;/dependencies&gt;</code></pre>
+<p>模型侧可继续用你已有的 OpenAI 兼容接入（Spring AI 1.1.x ChatModel 体系），Graph 编排不绑定具体模型厂商。</p>
+<h3>3.2 目标架构</h3>
+<p>最小 demo：一个 <strong>Supervisor 节点</strong> + 两个<strong>领域 Worker</strong>（售前 Agent、售后 Agent），循环委派直到 FINISH：</p>
+<pre><code>START → supervisor ──(条件边: next)──► presale   ──► 回到 supervisor
+                    ──(条件边: next)──► aftersale ──► 回到 supervisor
+                    ──(FINISH)──────► END</code></pre>
+<h3>3.3 核心代码（graph-core StateGraph 实现）</h3>
+<p>以下实现方式与官方 v1.1.2.2 示例 <code>MultiAgentSupervisorExample</code> 同构（已实证），把 researcher/coder 换成客服场景的售前/售后：</p>
+<pre><code>// 1、状态管理策略：messages 追加（对话历史累积），next 替换（路由决策只留最新）
+KeyStrategyFactory keyStrategyFactory = () -&gt; {
+    HashMap&lt;String, KeyStrategy&gt; strategies = new HashMap&lt;&gt;();
+    strategies.put("messages", new AppendStrategy());
+    strategies.put("next", new ReplaceStrategy());
+    return strategies;
+};
+
+// 2、Supervisor 节点：LLM 只干一件事——决定下一个 worker 或 FINISH
+public class SupervisorNode implements NodeAction {
+    private final ChatClient chatClient;
+    private final String[] members = {"presale", "aftersale"};
+
+    public SupervisorNode(ChatModel model) {
+        this.chatClient = ChatClient.builder(model).build();
+    }
+
+    @Override
+    public Map&lt;String, Object&gt; apply(OverAllState state) throws Exception {
+        List&lt;Object&gt; messages = (List&lt;Object&gt;) state.value("messages").orElse(List.of());
+        String last = extractText(messages.get(messages.size() - 1));
+
+        String systemPrompt = """
+            你是客服系统的 supervisor，负责在以下 worker 之间调度对话：%s。
+            根据当前对话状态，决定下一个应由哪个 worker 处理。
+            售前问题（产品功能/价格/选型）→ presale；售后问题（订单/退换/故障）→ aftersale。
+            当任务完成时，响应 FINISH。
+            只返回 worker 名称（presale / aftersale）或 FINISH，不要返回其他内容。
+            """.formatted(String.join(", ", members));
+
+        String result = chatClient.prompt()
+                .system(systemPrompt)
+                .user("当前对话: " + last)
+                .call()
+                .content();
+
+        // 3、路由结果规范化兜底：LLM 输出不可信，必须收敛到合法枚举
+        return Map.of("next", normalizeRoute(result, members));
+    }
+
+    private String normalizeRoute(String result, String[] members) {
+        if (result == null || result.isBlank()) return "FINISH";
+        String r = result.trim().toLowerCase();
+        if (r.contains("finish")) return "FINISH";
+        for (String m : members) {
+            if (r.equals(m) || r.contains(m)) return m;
+        }
+        return members[0]; // 兜底默认路由，防止死循环在 supervisor 上
+    }
+}
+
+// 4、Worker 节点：各自带专属工具集与 prompt（专业化）
+public class PresaleNode implements NodeAction {
+    private final ChatClient chatClient;
+    public PresaleNode(ChatModel model) {
+        ToolCallback productTool = FunctionToolCallback
+                .builder("queryProduct", new ProductQueryTool())
+                .description("查询产品目录、价格与选型建议")
+                .inputType(ProductQueryTool.Request.class)
+                .build();
+        this.chatClient = ChatClient.builder(model)
+                .defaultTools(productTool)   // 售前只有商品查询工具
+                .build();
+    }
+    @Override
+    public Map&lt;String, Object&gt; apply(OverAllState state) {
+        // 读取用户问题，调用售前工具回答，把结果写回 messages
+        ...
+        return Map.of("messages", answer);
+    }
+}
+
+// 5、组装 Graph：条件边实现循环委派
+StateGraph workflow = new StateGraph(keyStrategyFactory)
+        .addNode("supervisor", node_async(new SupervisorNode(chatModel)))
+        .addNode("presale",    node_async(new PresaleNode(chatModelWithTool)))
+        .addNode("aftersale",  node_async(new AftersaleNode(chatModelWithTool)))
+        .addEdge(START, "supervisor")
+        .addConditionalEdges("supervisor",
+                edge_async(state -&gt; (String) state.value("next").orElse("FINISH")),
+                Map.of("FINISH", END, "presale", "presale", "aftersale", "aftersale"))
+        .addEdge("presale", "supervisor")     // worker 做完必须回到 supervisor 汇报
+        .addEdge("aftersale", "supervisor");
+
+CompiledGraph graph = workflow.compile();
+Optional&lt;OverAllState&gt; out = graph.invoke(Map.of("messages",
+        List.of("我上周买的 X1 耳机左耳没声音了，能退吗？")));
+// 预期路由：supervisor → aftersale →（汇报）→ supervisor → FINISH</code></pre>
+<div class="tip">高层 API 对照：agent-framework 还提供开箱 <code>SupervisorAgent.builder()</code>（与 LangGraph4j 风格一致），可省去手写 SupervisorNode。本教程主线用 StateGraph 是为了让你看清<strong>循环路由的状态机本质</strong>——面试讲原理时，讲得出条件边与状态策略才算懂 Supervisor。</div>
+<h3>3.4 跑通验证清单</h3>
+<ul>
+  <li>售前问题路由到 presale、售后问题路由到 aftersale（<code>next</code> 状态正确）。</li>
+  <li>混合问题（"这个产品多少钱？买了坏了怎么退？"）出现<strong>至少两次路由</strong>（先 presale 后 aftersale），证明是循环委派而非单次分流。</li>
+  <li>worker 回答后流程能回到 supervisor 并最终 FINISH 结束，不出现无限循环。</li>
+</ul>
+
+<h2>四、参数调优与 A2A 认知层（10min）</h2>
+<h3>4.1 Supervisor 关键调优参数</h3>
+<ul>
+  <li><strong>路由 prompt 收敛</strong>：system prompt 明确枚举 worker 名单与 FINISH，"只返回 worker 名称或 FINISH"这句必须保留；配合 <code>normalizeRoute</code> 双保险。</li>
+  <li><strong>description 驱动路由</strong>：若用高层 <code>LlmRoutingAgent</code>/<code>SupervisorAgent</code>，子 Agent 的 <code>description</code> 就是"路由依据"，要写清职责边界与不处理什么。</li>
+  <li><strong>上下文裁剪</strong>：<code>returnReasoningContent=false</code>（不回传子 Agent 内部推理）、<code>includeContents=false</code>（子 Agent 只基于自己的 instruction 工作）——多轮路由下这两项能显著压住上下文膨胀。</li>
+  <li><strong>循环防护</strong>：Graph 层设置最大步数（RunnableConfig 递归限制），防止 supervisor 永不 FINISH；这是 ReAct 死循环防护三方法在编排层的对应物。</li>
+</ul>
+<h3>4.2 A2A 协议与分布式多智能体（认知层，不要求动手）</h3>
+<p>本 demo 的 Supervisor 与 Worker 在同一个 JVM 进程内。生产中多个 Agent 可能分布在不同服务——这就需要 <strong>A2A（Agent-to-Agent）协议</strong>：每个 Agent 暴露 <strong>AgentCard</strong>（能力描述元数据，类比微服务在注册中心暴露的元数据），通过注册中心动态上下线与发现。Spring AI Alibaba 已支持 <strong>Nacos 3.1 作为 A2A 注册中心</strong>（spring-ai-alibaba-starter-a2a-nacos），路线图推荐的 nacos.io 博客给出了完整架构。定位分层务必记牢：<strong>A2A 管 Agent↔Agent，MCP 管 Agent↔工具</strong>，两者互补不冲突——这就是面试题"MCP vs Function Call"的延伸答法。</p>
+
+<h2>五、口述自查（合上资料回答）</h2>
+<ul>
+  <li>Multi-Agent 相比单 Agent 的<strong>优势</strong>：工具选择更准、上下文可控、专业化分工；<strong>新增复杂性</strong>：通信开销（Agent 间传递占 Token）、状态一致性（outputKey/AppendStrategy 这类状态契约要自己设计）、调试观测（一条请求横跨多个 Agent，必须靠统一 Trace 串起来）。</li>
+  <li>Supervisor 与 LlmRoutingAgent 的区别：单次路由 vs 循环委派（worker 做完回 supervisor）。</li>
+  <li>A2A 与 MCP 的定位分层：Agent↔Agent 协作 vs Agent↔工具接入。</li>
+  <li>回到快手真题：为什么很多 Agent 最终以 Workflow 形式落地？——确定性流程用编排（可控、便宜、稳定），开放性子任务才给自主权；按任务可枚举性切分混合架构。</li>
+</ul>
+
+<h2>教程来源</h2>
+<ol class="src">
+  <li>Spring AI Alibaba 官方文档 · 多智能体（Multi-agent）: https://java2ai.com/docs/frameworks/agent-framework/advanced/multi-agent</li>
+  <li>Spring AI Alibaba 官方文档 · 多智能体监督者模式（graph-core 示例，v1.1.2.2）: https://java2ai.com/docs/1.x/frameworks/graph-core/examples/multi-agent-supervisor/</li>
+  <li>Spring AI Alibaba 官方文档 · 智能体作为工具（Agent Tool）: https://java2ai.com/docs/frameworks/agent-framework/advanced/agent-tool/</li>
+  <li>spring-ai-alibaba 官方仓库（Graph/多智能体示例）: https://github.com/alibaba/spring-ai-alibaba</li>
+  <li>阿里云开发者社区 · 吃透 Spring AI Alibaba 多智能体：四大协同模式+完整代码: https://developer.aliyun.com/article/1721096</li>
+  <li>Alibaba Cloud Blog · Achieve Manus in A Dozen Lines of Code（Supervisor 多智能体）: https://www.alibabacloud.com/blog/achieve-manus-in-a-dozen-lines-of-code-a-quick-preview-of-spring-ai-alibaba-graph_602455</li>
+  <li>Nacos 博客 · Nacos 3.1 A2A 注册中心与分布式多智能体（路线图推荐项目）: https://nacos.io/blog/nacos-gvr7dx_awbbpb_gpaafxqsssxklfct/</li>
+  <li>Maven Central · spring-ai-alibaba-bom 版本实证: https://repo1.maven.org/maven2/com/alibaba/cloud/ai/spring-ai-alibaba-bom/maven-metadata.xml</li>
+</ol>
+
+<h2>📝 术语表</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>术语</th><th>一句话解释</th></tr></thead>
+<tbody>
+<tr><td>Multi-Agent</td><td>把一个"全能大循环"拆成多个各带专属 prompt/工具/记忆的小 Agent 协作，类比单体应用拆微服务</td></tr>
+<tr><td>Supervisor（监督者模式）</td><td>LLM 当调度员：每轮决定派哪个 worker 干活，worker 干完回来汇报，直到调度员说 FINISH</td></tr>
+<tr><td>Handoffs（交接模式）</td><td>控制权在 Agent 之间直接移交，"当前谁有控制权谁面对用户"，类比客服转接人工坐席</td></tr>
+<tr><td>Agent-as-Tool</td><td>把一个子 Agent 包装成父 Agent 的一个工具（调一次返回一次结果），类比把整个 Service 封装成一个 API</td></tr>
+<tr><td>SequentialAgent / ParallelAgent</td><td>顺序编排（A 完了给 B，类比责任链）与并行编排（同时跑 A/B/C 再合并，类比 CompletableFuture.allOf）</td></tr>
+<tr><td>LlmRoutingAgent</td><td>LLM 根据子 Agent 的 description 做一次智能分流，选一个专家处理完即结束</td></tr>
+<tr><td>StateGraph / 条件边</td><td>把编排画成状态机：节点是 Agent 动作，条件边按状态字段（如 next）决定下一个节点，类比状态机工作流引擎</td></tr>
+<tr><td>KeyStrategy（Append/Replace）</td><td>状态字段的更新策略：messages 用追加（像日志累加），next 用替换（只留最新路由决策）</td></tr>
+<tr><td>outputKey / 占位符</td><td>Agent 输出写入状态的键名，下游 Agent 用 {key} 在 instruction 里引用，类比 Context 变量传递</td></tr>
+<tr><td>includeContents / returnReasoningContent</td><td>上下文裁剪开关：子 Agent 是否携带父流程全部上下文 / 内部推理是否回传，类比日志脱敏与按需查询</td></tr>
+<tr><td>A2A 协议</td><td>Agent 之间互相发现与协作的协议，AgentCard 是 Agent 的"能力名片"，类比服务注册中心的实例元数据</td></tr>
+<tr><td>AgentCard</td><td>A2A 中描述 Agent 能力/端点/鉴权的元数据卡片，类比 Nacos 服务列表里一个服务的元数据</td></tr>
+</tbody>
+</table>
+</div>
+
+<footer>Phase 2 · 专属融合教程 · 2026-12-02 生成 · Agent 进阶线（项目2 智能客服意图路由地基）</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plan-Execute 计划执行模式实战：Planner-Executor 两阶段 Agent 原理 + Spring AI 最小可运行示例（对比 ReAct 三范式选型，Phase2 Agent 进阶）</title>
+<style>
+:root {
+  --bg: #fafaf7;
+  --bg2: #f3f1ea;
+  --ink: #1a1a1a;
+  --muted: #6b6b6b;
+  --accent: #b8860b;
+  --accent2: #2c3e50;
+  --rule: #e0ddd3;
+  --code-bg: #1c2128;
+  --code-ink: #e6edf3;
+}
+* { box-sizing: border-box; }
+body {
+  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.7;
+  margin: 0;
+  padding: 0;
+}
+.container { max-width: 880px; margin: 0 auto; padding: 48px 32px 80px; }
+.hero { border-left: 4px solid var(--accent); padding: 8px 0 8px 20px; margin-bottom: 40px; }
+.hero .phase { color: var(--accent); font-weight: 600; font-size: 0.9rem; letter-spacing: 0.05em; text-transform: uppercase; }
+.hero h1 { font-size: 1.85rem; margin: 8px 0 12px; line-height: 1.3; }
+.hero .meta { color: var(--muted); font-size: 0.92rem; }
+.hero .meta strong { color: var(--ink); }
+h2 { font-size: 1.3rem; margin-top: 44px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
+h3 { font-size: 1.08rem; margin-top: 28px; color: var(--accent2); }
+p { margin: 12px 0; }
+ul, ol { padding-left: 24px; }
+li { margin: 6px 0; }
+code {
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  background: var(--bg2);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+pre {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  padding: 18px 20px;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 16px 0;
+}
+pre code {
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  white-space: pre;
+  display: block;
+}
+table { border-collapse: collapse; margin: 16px 0; font-size: 0.92rem; width: 100%; }
+th, td { border: 1px solid var(--rule); padding: 10px 12px; text-align: left; white-space: nowrap; }
+th { background: var(--bg2); font-weight: 600; }
+.table-wrap { overflow-x: auto; margin: 16px 0; -webkit-overflow-scrolling: touch; }
+.table-wrap table { margin: 0; min-width: max-content; }
+.tip { background: var(--bg2); border-left: 3px solid var(--accent); padding: 12px 16px; border-radius: 0 6px 6px 0; margin: 16px 0; font-size: 0.94rem; }
+.src li { margin: 8px 0; font-size: 0.9rem; }
+.src a { color: var(--accent2); word-break: break-all; }
+footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="hero">
+  <div class="phase">Phase 2 · Agent 进阶</div>
+  <h1>Plan-Execute 计划执行模式实战：Planner-Executor 两阶段 Agent 原理 + Spring AI 最小可运行示例（对比 ReAct 三范式选型，Phase2 Agent 进阶）</h1>
+  <div class="meta">总预估时长：<strong>约 60 min</strong>（三范式原理 15min · 最小实现 25min · Replan 调优 10min · 口述自查 10min）</div>
+</div>
+
+<h2>〇、立项三问与自研声明（动手前必读）</h2>
+<p><strong>1. 当前所用版本有什么？</strong> Spring AI <strong>1.1.x</strong> <strong>没有</strong> Plan-and-Execute 的开箱组件——已实证：官方文档镜像（docs/springai-official/）的 Agent 能力面只有 ChatClient / Tool-Calling Loop（ReAct 形态）/ Advisors；官方示例库 spring-ai-examples 的 agentic-patterns 目录提供的是 Anthropic 五种 <strong>Workflow</strong> 模式的示例代码（Chain / Parallelization / Routing / Orchestrator-Workers / Evaluator-Optimizer），不是可复用的 P&amp;E 组件。1.1.x <strong>开箱可用</strong>的是它的两块积木：结构化输出（<code>ChatClient.call().entity(Class)</code>，把 JSON Schema 注入 prompt 约束 LLM 输出）与 <code>@Tool</code> 工具循环。</p>
+<p><strong>2. 更高已发布 GA 版本有什么？</strong> Maven Central 实证 Spring AI 最新 GA 为 <strong>2.1.0</strong>（此前镜像对齐 2.0.1）；2.0 引入了 <strong>Provider-Native Structured Output</strong>（<code>.entity(cls, spec -&gt; spec.useProviderStructuredOutput())</code>，schema 以 API 级字段下发、由厂商运行时强制合规，prompt 更干净、合规性更强），但<strong>依然没有</strong>P&amp;E 开箱组件。</p>
+<p><strong>3. 为什么不用更高版本？</strong> 项目栈 BOM 锁 1.1.x（与前序全部任务一致），且即便升级到 2.1.0 也拿不到"开箱 P&amp;E"——升级对本任务零收益，只用 2.0+ 的 native structured output 作为"了解即可"的对照。</p>
+<div class="tip">⚠️ 自研声明：本篇教程的实现属于<strong>自研</strong>（框架无开箱）。自研范围 = Planner（结构化输出产计划 JSON）+ Executor（复用 1.1.x Tool-Calling Loop）+ Replan 循环与步数护栏；对标对象 = LangGraph 官方 Plan-and-Execute 模式（planner / agent / replan 三节点）与 Anthropic《Building Effective Agents》的 Orchestrator-Workers 模式；实现方案取自企业级最佳实践（来源见教程来源 1/2/3/6），待官方提供 P&amp;E 组件后可整体替换。</div>
+
+<h2>一、三范式速览：ReAct vs Plan-Execute vs Reflection（15min）</h2>
+<p>你已实战 ReAct（思考→行动→观察循环）。把三种范式放在一张表里对比，面试"三范式选型"一题就稳了：</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>维度</th><th>ReAct</th><th>Plan-and-Execute</th><th>Reflection</th></tr></thead>
+<tbody>
+<tr><td>决策时机</td><td>每步都重新思考（走一步看一步）</td><td>开头一次性规划，之后逐步执行</td><td>生成→审查→修订循环</td></tr>
+<tr><td>Token 成本</td><td>高（每步都带全量上下文推理）</td><td>低（规划一次，执行步可复用小模型）</td><td>高（每轮生成+审查）</td></tr>
+<tr><td>灵活性</td><td>高，随时根据观察改方向</td><td>中，依赖 Replan 兜底</td><td>中，聚焦质量提升</td></tr>
+<tr><td>执行偏差</td><td>天然自纠（观察反馈进下一步）</td><td><strong>难修正</strong>：计划错了会一路错下去</td><td>内生自纠机制</td></tr>
+<tr><td>适用场景</td><td>探索性任务、工具交互密集</td><td>任务可预先拆解、步骤较长、追求成本</td><td>写作/代码等高质量产出</td></tr>
+</tbody>
+</table>
+</div>
+<p>用 Java 工程师熟悉的类比：<strong>ReAct 是 TDD 式边写边测</strong>（每步都有反馈），<strong>P&amp;E 是先出设计文档再按排期开发</strong>（设计一次，开发照做），<strong>Reflection 是 Code Review 循环</strong>（写完再审、审完再改）。P&amp;E 的"执行偏差难修正"也一目了然：设计文档错了，照文档开发会一路错到底——所以必须有 Replan（重规划）兜底。</p>
+<h3>1.1 P&amp;E 的标准流程</h3>
+<pre><code>用户目标
+   │
+   ▼
+Planner（一次）：把目标拆成有序步骤列表（结构化 JSON）
+   │  ["检索公司差旅政策", "提取报销上限与流程", "起草申请邮件"]
+   ▼
+Executor（逐步）：取第一个未完成步骤，用工具执行
+   │
+   ▼  每步完成或失败后
+Replan（判断）：
+   · 全部步骤完成 → 汇总产出最终答案，END
+   · 执行失败/计划与事实冲突 → 重新规划剩余步骤（丢弃失效步骤）
+   │
+   └──────回到 Executor（循环，直到完成或达到步数上限）</code></pre>
+
+<h2>二、Spring AI 1.1.x 最小可运行实现（25min）</h2>
+<h3>2.1 计划的数据结构 + Planner（结构化输出）</h3>
+<p>用 <code>record</code> 定义计划，让 <code>.entity()</code> 自动生成 JSON Schema 约束 Planner 输出：</p>
+<pre><code>// 计划的数据结构：Jackson 注解把字段说明写进 JSON Schema（graph-core 官方示例同款用法）
+public record PlanStep(
+        @JsonProperty(description = "这一步要做什么（一句话，可执行）") String task,
+        @JsonProperty(description = "执行该步骤需要调用的工具名，无需工具则为 none") String tool) {}
+
+public record ExecutionPlan(
+        @JsonProperty(description = "按顺序排列的执行步骤列表，3-5 步") List&lt;PlanStep&gt; steps) {}
+
+public class PlannerAgent {
+    private final ChatClient chatClient;
+
+    public PlannerAgent(ChatModel model) {
+        this.chatClient = ChatClient.builder(model).build();
+    }
+
+    public ExecutionPlan plan(String goal) {
+        return chatClient.prompt()
+                .system("""
+                    你是任务规划器。把用户目标拆解为有序、可独立执行的步骤。
+                    要求：每步一句话；依赖前置结果的步骤排在后面；不要编造不存在的工具。
+                    可用工具：searchFaq(知识库问答), queryOrder(订单查询), draftReply(起草回复)。
+                    """)
+                .user(goal)
+                .call()
+                .entity(ExecutionPlan.class);   // 1.1.x 开箱：JSON Schema 注入 + 解析
+    }
+}</code></pre>
+<div class="tip">版本对照（了解即可）：2.0+ 可用 <code>.entity(ExecutionPlan.class, spec -&gt; spec.useProviderStructuredOutput())</code> 让厂商 API 级强制 schema；1.1.x 的 prompt 注入方式配合下面的校验兜底已足够稳定。注意 2.0 native 模式对 Ollama 部分模型（qwen3 系"思考型"）会把推理文本混入输出导致解析失败——升级≠免费午餐。</div>
+<h3>2.2 Executor：复用 ReAct 工具循环执行单步</h3>
+<pre><code>public class ExecutorAgent {
+    private final ChatClient chatClient;
+
+    public ExecutorAgent(ChatModel model) {
+        // 与 ReAct 实战同构：注册同一套 @Tool，让循环自己决定怎么完成单步
+        this.chatClient = ChatClient.builder(model)
+                .defaultTools(searchFaqTool, queryOrderTool, draftReplyTool)
+                .build();
+    }
+
+    public String executeStep(PlanStep step) {
+        return chatClient.prompt()
+                .system("你是执行器，只完成当前给定的单一步骤，输出该步骤的结果摘要。"
+                        + "不要越权执行其他步骤。")
+                .user("当前步骤: " + step.task()
+                        + (step.tool() != null &amp;&amp; !"none".equals(step.tool())
+                           ? "（优先使用工具: " + step.tool() + "）" : ""))
+                .call()
+                .content();
+    }
+}</code></pre>
+<h3>2.3 编排循环 + Replan + 护栏</h3>
+<pre><code>public class PlanExecuteAgent {
+    private static final int MAX_STEPS = 8;      // 护栏1：总步数硬上限（防计划爆炸）
+    private final PlannerAgent planner;
+    private final ExecutorAgent executor;
+
+    public String run(String goal) {
+        ExecutionPlan plan = planner.plan(goal);
+        List&lt;PlanStep&gt; remaining = new ArrayList&lt;&gt;(plan.steps());
+        StringBuilder memo = new StringBuilder();  // 已完成步骤结果摘要
+
+        for (int round = 0; round &lt; MAX_STEPS &amp;&amp; !remaining.isEmpty(); round++) {
+            PlanStep current = remaining.get(0);
+            String result;
+            try {
+                result = executor.executeStep(current);
+            } catch (Exception e) {
+                result = "STEP_FAILED: " + e.getMessage();
+            }
+
+            // 护栏2：失败步直接喂给 Replan，而不是原计划硬推
+            if (result.startsWith("STEP_FAILED")) {
+                remaining = replan(goal, memo, remaining);   // 重新规划剩余步骤
+                continue;
+            }
+            memo.append("· ").append(current.task()).append(" → ")
+                .append(abbreviate(result, 120)).append('\n');
+            remaining.remove(0);
+        }
+        return finalAnswer(goal, memo.toString());   // 汇总产出最终答案
+    }
+
+    // Replan：把目标 + 已完成结果 + 剩余步骤回喂 Planner，产出新的剩余计划
+    private List&lt;PlanStep&gt; replan(String goal, String memo, List&lt;PlanStep&gt; remaining) {
+        ExecutionPlan revised = chatClient.prompt()
+                .system("你是重规划器。原计划执行遇阻，结合已完成结果修正剩余步骤，"
+                        + "丢弃已失效步骤，返回新的剩余步骤列表。")
+                .user("目标: " + goal + "\n已完成: " + memo
+                        + "\n原剩余步骤: " + remaining)
+                .call()
+                .entity(ExecutionPlan.class);
+        return revised.steps();
+    }
+}</code></pre>
+<h3>2.4 跑通验证清单</h3>
+<ul>
+  <li>计划 JSON 结构合法（steps 非空、task 单句、tool 属于工具清单）——必要时用 <code>validateSchema()</code>（2.0+）或手工校验 + 一次重试。</li>
+  <li>执行顺序与计划一致，每步结果被记入 memo 并传入最终汇总。</li>
+  <li>人为制造一次失败（如把 searchFaqTool 临时下线），观察 Replan 产出新计划且流程继续不中断。</li>
+</ul>
+
+<h2>三、Replan 调优与成本控制（10min）</h2>
+<ul>
+  <li><strong>Replan 触发条件要克制</strong>：只在"步骤失败"或"执行结果与计划假设冲突"时触发；每轮 Replan 都是一次额外 LLM 调用，滥用会把 P&amp;E 的 Token 成本优势吃光。</li>
+  <li><strong>步数上限 + Token 预算</strong>：MAX_STEPS 之外，累计 Token 超预算时直接降级为"汇报当前进展 + 人工接管"（对应 Agent Loop 治理的预算护栏）。</li>
+  <li><strong>计划粒度</strong>：每步 ≤ 一个可验证的小目标；计划出现"调研并总结所有相关内容"这类含糊步骤时，在 Planner system prompt 里要求拆细。</li>
+  <li><strong>执行偏差兜底三招</strong>（面试标准答案）：① 步内 ReAct 化——Executor 允许用工具自查结果合理性；② 人工校验点——关键步骤产出先落盘等确认再继续（Human-in-the-loop）；③ Replan 重规划——失败/冲突步触发重规划而非硬推。</li>
+</ul>
+
+<h2>四、口述自查（合上资料回答）</h2>
+<ul>
+  <li>三范式选型：ReAct 灵活但每步思考 Token 高；P&amp;E 一次规划 Token 低但执行偏差难修正；Reflection 适合高质量产出场景。选型看三点——任务是否可预先拆解、成本敏感度、质量要求。</li>
+  <li>Function Call 底层衔接：Executor 的工具循环底层仍是"LLM 输出工具调用意图 → 运行时执行 → 结果回喂"，LLM 从不执行函数。</li>
+  <li>P&amp;E 执行偏差为什么难修正：计划在执行前固化，Executor 无全局视野，错一步则后续步骤的前提全歪；兜底 = 步内 ReAct 化 + 人工校验点 + Replan。</li>
+  <li>为什么 Spring AI 没有 P&amp;E 开箱还要自己写：官方把 Workflow 五模式做成示例（agentic-patterns）而非组件，是因为编排层与业务耦合度高——框架给积木（结构化输出 + 工具循环），编排留给应用层（Anthropic"简单可组合优于复杂框架"的立场）。</li>
+</ul>
+
+<h2>教程来源</h2>
+<ol class="src">
+  <li>LangGraph4j 官方 How-to · Plan-and-Execute（planner/agent/replan 三节点对标实现）: https://langgraph4j.github.io/langgraph4j/main/how-tos/plan-and-execute/</li>
+  <li>Anthropic · Building Effective Agents（Workflow vs Agent 立场与模式）: https://www.anthropic.com/research/building-effective-agents</li>
+  <li>Spring AI 官方 · Building Effective Agents（agentic-patterns 示例目录，镜像 docs/springai-official/api/effective-agents.md，对齐 2.0.1）: https://docs.spring.io/spring-ai/reference/api/agents.html</li>
+  <li>Spring AI 官方 · Structured Output（1.1.x entity() 结构化输出）: https://docs.spring.io/spring-ai/reference/api/structured-output.html</li>
+  <li>Spring AI 官方 · Provider-Native Structured Output（2.0+ 对照，镜像 native.md）: https://docs.spring.io/spring-ai/reference/api/structured-output/native.html</li>
+  <li>Devglan · Building a Personal Finance Agent with Spring AI: Planning Before Tool Execution: https://www.devglan.com/spring-ai/building-agentic-app-with-spring-ai</li>
+  <li>LangGraph4j 官方仓库（路线图在学项目，Java Agent Graph 编排）: https://github.com/bsorrentino/langgraph4j</li>
+  <li>spring-ai-examples 官方示例库 · agentic-patterns: https://github.com/spring-projects/spring-ai-examples/tree/main/agentic-patterns</li>
+</ol>
+
+<h2>📝 术语表</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>术语</th><th>一句话解释</th></tr></thead>
+<tbody>
+<tr><td>Plan-and-Execute（P&amp;E）</td><td>先让 LLM 一次性把目标拆成步骤清单，再逐步执行的 Agent 范式，类比先出设计文档再按排期开发</td></tr>
+<tr><td>Planner（规划器）</td><td>负责把目标拆解为步骤列表的 LLM 调用，输出结构化计划 JSON，类比排期产出人</td></tr>
+<tr><td>Executor（执行器）</td><td>逐条领取步骤并调用工具完成的组件，只做当前一步不越权，类比按任务单干活的开发</td></tr>
+<tr><td>Replan（重规划）</td><td>步骤失败或与事实冲突时，把"目标+已完成+剩余步骤"回喂 Planner 生成新计划，类比项目中途改排期</td></tr>
+<tr><td>执行偏差</td><td>计划与现实脱节后仍按原计划硬推导致的错误累积，P&amp;E 的头号风险</td></tr>
+<tr><td>Reflection（反思范式）</td><td>生成→审查→修订的循环范式，类比 Code Review 改了再提、提了再审</td></tr>
+<tr><td>结构化输出（entity）</td><td>Spring AI 把返回类型的 JSON Schema 注入 prompt 并自动解析为 Java 对象，类比 Jackson 反序列化但 schema 由 LLM 端约束</td></tr>
+<tr><td>Provider-Native Structured Output</td><td>2.0+ 把 schema 作为 API 字段下发给模型厂商强制合规，比 prompt 注入更可靠（1.1.x 无此开关）</td></tr>
+<tr><td>Orchestrator-Workers</td><td>Anthropic 五种 Workflow 模式之一：中央编排器动态拆任务给 worker 再汇总，P&amp;E 的近亲</td></tr>
+<tr><td>Token 预算</td><td>给一次 Agent 运行设 Token/费用上限，超限即降级或终止，类比给接口配的熔断阈值</td></tr>
+<tr><td>Human-in-the-loop</td><td>关键节点暂停等人工确认再继续，类比上线审批卡点</td></tr>
+</tbody>
+</table>
+</div>
+
+<footer>Phase 2 · 专属融合教程 · 2026-12-02 生成 · Agent 进阶线（三范式选型 + 项目2 规划能力地基）</footer>
+</div>
+</body>
+</html>

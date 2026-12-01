@@ -1,0 +1,3 @@
+# aligned: spring-ai-alibaba 1.1.2.x (agent-framework/graph docs, example tag v1.1.2.2; Maven Central BOM latest 2.1.0.1 verified 2026-12-02) · fetched: 2026-12-02 · pages: 2
+https://java2ai.com/docs/frameworks/agent-framework/advanced/multi-agent
+https://java2ai.com/docs/1.x/frameworks/graph-core/examples/multi-agent-supervisor/
