@@ -3,7 +3,7 @@
 ## 作业信息
 
 - **日期**: 2026-08-22
-- **Phase**: Phase 1（第 25/168 天）
+- **Phase**: Phase 1
 - **对应飞书任务**: Embedding 模型选型与接入实战：bge-large-zh / text-embedding-3 / m3e 对比 + Spring AI 接入
 - **代码仓库**: [cnddb-2024/spring-ai-quickstart](https://github.com/cnddb-2024/spring-ai-quickstart)
 - **提交**:

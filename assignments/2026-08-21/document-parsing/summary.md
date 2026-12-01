@@ -3,7 +3,7 @@
 ## 作业信息
 
 - **日期**: 2026-08-21
-- **Phase**: Phase 1（第 24/168 天）
+- **Phase**: Phase 1
 - **对应飞书任务**: 文档解析实战：Apache PDFBox + Apache POI 抽取 PDF/Word/Markdown 纯文本与表格
 - **代码仓库**: [cnddb-2024/spring-ai-quickstart](https://github.com/cnddb-2024/spring-ai-quickstart)
 - **提交**: `7430f82` - 文档解析器

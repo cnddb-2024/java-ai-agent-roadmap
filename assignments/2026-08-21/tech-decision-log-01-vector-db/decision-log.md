@@ -3,7 +3,7 @@
 ## 作业信息
 
 - **日期**: 2026-08-21
-- **Phase**: Phase 1（第 24/168 天）
+- **Phase**: Phase 1
 - **对应飞书任务**: 技术决策日志 #01：RAG 项目向量库选型 pgvector vs Qdrant vs Milvus
 - **决策结论**: pgvector（当前阶段）→ Qdrant/Milvus（规模达标后迁移）
 

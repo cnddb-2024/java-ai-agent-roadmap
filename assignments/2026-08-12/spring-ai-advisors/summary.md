@@ -3,7 +3,7 @@
 ## 作业信息
 
 - **日期**: 2026-08-12
-- **Phase**: Phase 1（第 15/168 天）
+- **Phase**: Phase 1
 - **对应飞书任务**: Spring AI Advisors 机制实战：RequestResponseAdvisor/链式编排/日志拦截
 - **代码仓库**: [cnddb-2024/spring-ai-quickstart](https://github.com/cnddb-2024/spring-ai-quickstart)
 - **提交**: `bb2cd2c` - advisor和rag基础搭建

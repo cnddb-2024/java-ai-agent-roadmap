@@ -171,14 +171,14 @@ footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--rule);
 #### 8.3.2 唯一合法的页面骨架（body 结构与 class 约定，遵循此顺序）
 
 - `.container`：`max-width:880px; margin:0 auto; padding:48px 32px 80px;`，包住全部正文。
-- `.hero`：左竖线样式。内含 `.phase`（强调色小字，如 `Phase 1 · 第 49/168 天 · <贯穿线>`）、`h1`（任务全称，与飞书 summary 一致）、`.meta`（总预估时长，含 `min` 分段）。
+- `.hero`：左竖线样式。内含 `.phase`（强调色小字，如 `Phase 1 · <贯穿线>`，不标天数/日期区间）、`h1`（任务全称，与飞书 summary 一致）、`.meta`（总预估时长，含 `min` 分段）。
 - 正文标题：`h2` 用于大节，章节用中文数字序号（一、二、三…）；`h3` 用于小节。
 - 提示框：`<div class="tip">…</div>`（浅底 + 左侧强调色竖线）。
 - 表格：一律 `<div class="table-wrap">` 包裹（见 8.0）。
 - 代码：`<pre><code>` 纯文本，禁 span（见 8.1 / 8.2）。
 - 教程来源：`<h2>教程来源</h2>` + `<ol class="src">`，每条 `<li>` 形如「标题: 完整URL」。
 - 术语表：`<h2>📝 术语表</h2>` + 包裹表格。
-- 底部：`<footer>Phase X · 第 N/168 天 · 专属融合教程 · YYYY-MM-DD 生成 · <贯穿线标注></footer>`。
+- 底部：`<footer>Phase X · 专属融合教程 · YYYY-MM-DD 生成 · <贯穿线标注></footer>`。
 
 #### 8.3.3 禁止元素（出现即校验失败）
 

@@ -408,22 +408,13 @@ footer .sources .src-url { display: block; margin-top: 0.15rem; font-size: 0.82r
 
 <figure class="diagram">
 <pre class="mermaid">
-gantt
-    title 路线图时间轴（在职 2-4h/天，起始 2026-07-29）
-    dateFormat YYYY-MM-DD
-    axisFormat %m月%d日
-    section 地基
-    Phase0 定向与双框架地基          :a0, 2026-07-29, 14d
-    section 刚需闭环
-    Phase1 RAG全链路 + 生产级项目1    :a1, after a0, 42d
-    section 工程化进阶
-    Phase2 微服务 + Agent进阶 + 项目2  :a2, after a1, 42d
-    section 冲刺
-    Phase3 面试造飞机冲刺             :a3, after a2, 42d
-    section 上岸
-    Phase4 投递与迭代                 :a4, after a3, 28d
+graph LR
+    P0["Phase 0<br/>定向与双框架地基"] --> P1["Phase 1<br/>RAG 刚需闭环 + 生产级项目 1"]
+    P1 --> P2["Phase 2<br/>微服务 + Agent 进阶 + 项目 2"]
+    P2 --> P3["Phase 3<br/>面试造飞机冲刺"]
+    P3 --> P4["Phase 4<br/>投递与迭代"]
 </pre>
-  <figcaption>五阶段时间轴（基准示意 · 实际以任务完成驱动，不设固定截止）</figcaption>
+  <figcaption>五阶段推进关系（按顺序推进 · 以任务完成与验收门控驱动，不设固定时间；在职节奏约 2-4h/天）</figcaption>
 </figure>
 
 <!-- Phase 0 -->
@@ -431,7 +422,7 @@ gantt
   <div class="phase-head">
     <span class="ph-badge">PHASE 0</span>
     <h3>定向与双框架地基</h3>
-    <span class="ph-time">第 1–2 周 · 14 天</span>
+    <span class="ph-time">起始阶段 · 任务驱动</span>
   </div>
   <p style="margin:0 0 4px"><strong>目标：</strong>锁定 10–15 个目标 JD 建立能力基线；补齐 Spring AI，形成 LangChain4j + Spring AI 双框架认知；搭好本地开发环境。</p>
   <div class="phase-grid">
@@ -460,7 +451,7 @@ gantt
   <div class="phase-head">
     <span class="ph-badge">PHASE 1</span>
     <h3>RAG 刚需闭环 + 生产级项目 1</h3>
-    <span class="ph-time">第 3–8 周 · 42 天</span>
+    <span class="ph-time">Phase 0 验收后开启 · 任务驱动</span>
   </div>
   <p style="margin:0 0 4px"><strong>目标：</strong>把 RAG 从"会调 API"升级到"能讲清每个环节 why"；交付一个企业知识库 RAG 项目，做到生产级深度（带真实评测数字）。</p>
   <div class="phase-grid">
@@ -489,7 +480,7 @@ gantt
   <div class="phase-head">
     <span class="ph-badge">PHASE 2</span>
     <h3>工程化补齐 + Agent 进阶 + 项目 2</h3>
-    <span class="ph-time">第 9–14 周 · 42 天</span>
+    <span class="ph-time">Phase 1 验收后开启 · 任务驱动</span>
   </div>
   <p style="margin:0 0 4px"><strong>目标：</strong>补 SpringCloud 微服务 + 分布式中间件（硬门槛）；掌握 Agent 编排 / Multi-Agent / MCP；交付智能客服 Agent 项目 + 一个 MCP Server（差异化筹码）。</p>
   <div class="phase-grid">
@@ -518,7 +509,7 @@ gantt
   <div class="phase-head">
     <span class="ph-badge">PHASE 3</span>
     <h3>面试"造飞机"冲刺</h3>
-    <span class="ph-time">第 15–20 周 · 42 天</span>
+    <span class="ph-time">Phase 2 验收后开启 · 任务驱动</span>
   </div>
   <p style="margin:0 0 4px"><strong>目标：</strong>把原理深度练到超出项目一个数量级；系统设计题能白板画完整架构。</p>
   <div class="phase-grid">
@@ -547,7 +538,7 @@ gantt
   <div class="phase-head">
     <span class="ph-badge">PHASE 4</span>
     <h3>投递与迭代</h3>
-    <span class="ph-time">第 21 周起 · 持续</span>
+    <span class="ph-time">Phase 3 验收后开启 · 持续迭代</span>
   </div>
   <p style="margin:0 0 4px"><strong>目标：</strong>投递 → 面试 → 复盘 → 补漏，边投边修。不必等"全部学完"再投，Phase 3 中后期即可开始小规模投递试水。</p>
   <div class="phase-grid">
@@ -573,7 +564,7 @@ gantt
 <div class="card-grid">
   <div class="card">
     <h4>Python 脚本级补齐</h4>
-    <div class="meta">Phase 1 起并行 · 每天 20–30min · 约 3 周</div>
+    <div class="meta">Phase 1 起并行 · 每天 20–30min · 按需推进</div>
     <p style="font-size:0.9rem;margin:0">目标：能读 Python、能写数据处理脚本、能调 transformers / langchain 基础。<strong>不求精通，求不被 Python 要求卡掉初筛</strong>。重点补：语法、requests / pandas 数据处理、调用大模型 API。</p>
   </div>
   <div class="card">

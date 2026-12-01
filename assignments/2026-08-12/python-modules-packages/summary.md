@@ -3,7 +3,7 @@
 ## 作业信息
 
 - **日期**: 2026-08-12
-- **Phase**: Phase 1（第 15/168 天）
+- **Phase**: Phase 1
 - **对应飞书任务**: Python 模块与包管理实战：pip/venv/虚拟环境/标准库速览
 - **代码仓库**: [cnddb-2024/python-QuickStart](https://github.com/cnddb-2024/python-QuickStart)
 - **提交**: `06987da` - feat: 添加 mypackage 包结构与标准库示例 (#5)

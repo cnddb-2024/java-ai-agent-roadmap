@@ -3,7 +3,7 @@
 ## 作业信息
 
 - **日期**: 2026-08-21
-- **Phase**: Phase 1（第 24/168 天）
+- **Phase**: Phase 1
 - **对应飞书任务**: 智能切分实战：TokenTextSplitter / 递归字符切分 / 按标题多粒度切分对比
 - **代码仓库**: [cnddb-2024/spring-ai-quickstart](https://github.com/cnddb-2024/spring-ai-quickstart)
 - **提交**: `bb2cd2c` - advisor和rag基础搭建（RagIngestionService）
