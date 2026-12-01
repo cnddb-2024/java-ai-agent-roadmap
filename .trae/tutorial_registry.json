@@ -307,7 +307,9 @@
       "feishu_file_token": "BrqsbVBEOo3hxmxVHbpcwp2QnUd",
       "feishu_folder_path": "assignments/2026-12-02/multi-agent-supervisor-graph",
       "raw_url_status": "unavailable_github_repo_404",
-      "generated_at": "2026-12-02"
+      "generated_at": "2026-12-02",
+      "feishu_comment_id": "7714470869627587609",
+      "note": "2026-12-02 评论解析字段误判（data.id 未识别）导致重发一次，任务下存在 2 条相同内容评论，lark-cli 无删除命令，以 7714470869627587609 为准"
     },
     "e9d581b1-b66a-4a1c-957e-adb67126c407": {
       "summary": "Plan-Execute 计划执行模式实战：Planner-Executor 两阶段 Agent 原理 + Spring AI 最小可运行示例（对比 ReAct 三范式选型，Phase2 Agent 进阶）",
@@ -317,7 +319,8 @@
       "feishu_file_token": "MZSGb7etfoH1Iaxqw4jcNvEdntf",
       "feishu_folder_path": "assignments/2026-12-02/plan-execute-planner-executor",
       "raw_url_status": "unavailable_github_repo_404",
-      "generated_at": "2026-12-02"
+      "generated_at": "2026-12-02",
+      "feishu_comment_id": "7714470919669861624"
     }
   }
 }
