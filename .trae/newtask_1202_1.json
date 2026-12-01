@@ -1,0 +1,13 @@
+{
+  "summary": "Agent Loop 可靠性治理口述自测：死循环防护三方法 + 三层根因与收敛方案（Phase2 验收映射4 上）",
+  "description": "【学习目标】该任务对应Phase2 验收映射4 口述自测（上），目标是合上资料讲清 ReAct/Agent 死循环防护三方法与三层根因收敛方案——生产可靠性必问（阿里 2026-08 面经），Phase2 验收标准第 1 条「能讲 Agent 死循环防护三方法」的自查项。\n【知识点】最大步数硬上限/Token 与费用预算/单步超时与全局 deadline/工具失败分类（瞬时错误重试、参数错误让模型修正或降级）/死循环三层根因（Prompt 层缺收敛信号、工具设计层无法判断搜够了、框架层 max_iterations 只是硬上限）/收敛方案（收敛式 Prompt、信息增益门控、结构化输出强制收敛）\n【学习资源】此前 ReAct 实战教程: assignments/2026-12-01/react-agent-tool-calling-loop/ ; Spring AI Tool Calling 官方文档: https://docs.spring.io/spring-ai/reference/1.1/api/tools.html（本地镜像 docs/springai-official/1.1/api/tools.md）; 掘金 2026-06 Agent Loop 工程化真题文章\n【验收标准】合上资料能口述死循环三层根因（Prompt 层/工具设计层/框架层）；能讲三防护方法（最大步数、Token/费用预算、单步超时+全局 deadline）各自局限；能对比收敛式 Prompt/信息增益门控/结构化输出强制收敛三方案的适用场景；能对照自己 ReAct 实战代码指出已覆盖与缺失的防护项。\n【相关面试题】Agent Loop 可靠性治理（第一梯队）；ReAct 死循环防护（第一梯队）",
+  "due": {
+    "timestamp": "1796342400000",
+    "is_all_day": true
+  },
+  "tasklists": [
+    {
+      "tasklist_guid": "5a08bfe3-e67f-49d7-9a33-f5681f22648d"
+    }
+  ]
+}

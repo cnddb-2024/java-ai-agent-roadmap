@@ -1,0 +1,69 @@
+# 每日维护运行日志 2026-12-02
+
+- 执行方式：远程沙箱无人值守会话；TZ=Asia/Shanghai；TODAY=2026-12-02，DAY_NUM=127，PHASE=2（snapshot 顶层 current_phase=2 读取，非迁移兜底）
+- 时间戳：TODAY_TS=1796169600000 / TOMORROW_TS=1796256000000 / DAY_AFTER_TS=1796342400000（全程复用，未重复计算）
+
+## 步骤1-2 拉取仓库与日志目录
+- git clone 成功（远程 HEAD=f767766 refactor(phase): 全面去除强制时间标注）；mkdir -p .trae/logs 成功
+
+## 步骤3 初始化
+- TODAY/DAY_NUM/PHASE/三个时间戳一次性计算完成，写入本日志留档
+
+## 步骤4 飞书鉴权
+- `lark-cli auth status`（含 --as user）在本环境返回 "credentials are provided externally and do not support interactive management"，属已知环境限制（该子命令不可用），非鉴权失败
+- 以实际 API 调用验证：`task tasklists list` 成功（identity=user），清单 "Java AI Agent 转型学习计划" guid=5a08bfe3-e67f-49d7-9a33-f5681f22648d，本次运行继续。未触发 RequestAuthorization
+
+## 步骤5 更新反馈层
+- 5.1 today-marker：Phase 2 · 第 126 天 → 第 127 天（任务驱动文案保留）✓
+- 5.2 __RADAR_GAP__.me：[88,40,67,47,69,73,64] → [88,47,67,47,69,73,64]（依据本日 NEW_DONE 两任务推进：MCP 协议实战 + ReAct Agent 实战均属 Agent 编排维度，40→47，单任务 +3/+4 幅度沿用 12-01 先例）✓
+- 5.3 __RADAR_DAILY__：[0,0,0,0,0,0] → [45,30,40,40,20,25]（近 7 天窗口 2026-11-26~12-02：assignments/2026-12-01/ 2 篇教程产出 + 窗口内 5 个任务完成（12-01 两个、11-30 三个），幅度参照 2026-09-17 先例 [50,30,40,40,20,30]）✓
+
+## 步骤6 采集飞书任务状态 + 扫描作业
+- 6.1 清单 guid：5a08bfe3-e67f-49d7-9a33-f5681f22648d（名称查找成功）
+- 6.2 飞书任务列表：53 个任务（含 completed）；注意 tasklists tasks 列表接口不返回 description 字段，desc 判空须用 `task tasks get`（data.task.description）
+- 6.3 assignments/ 扫描：近 7 天有 2026-12-01 目录（2 篇），另 2026-10-14 及更早
+- 6.4 Diff（对比 .trae/snapshot.json 旧快照）：
+  - NEW_DONE=2：a63ae1ea MCP 协议实战（completed_at=12-01 20:49）、084bb411 ReAct Agent 实战（12-01 17:53）
+  - VANISHED=0；NEW_APPEARED=0
+- 6.5 描述补写：7 个活跃未完成任务 description 均非空（597~1203 字符，`task tasks get` 逐个核实），无需补写
+- 本步骤未保存 snapshot（按规范 7.7 统一保存）
+
+## 步骤7 滑动窗口任务规划 + 拆解
+- 7.1 N=7（活跃未完成，无冻结任务）→ G = max(0, 9-7) = 2；无冻结可解冻，G'=2
+- 7.3 Phase 判定：PHASE=2（7.3.6 门控：Phase2 仍有 7 个未完成任务在途、验收映射3 智能客服项目按规范暂缓不立即创建 → 不推进，current_phase 保持 2）
+- 核心内容覆盖核查：Phase2 核心内容与验收映射 1/2/4/5 均已有对应任务（映射1 MCP 完成、映射2 f6ff9605 在途、映射5 0ed5d4f8 在途），唯一待拆解项 = 映射4 口述自测；按第一梯队面试题拆为两个 ≤1h 口述自测任务：
+  1. 237c9f92-43c0-426a-926b-f947e7d85dd1 Agent Loop 可靠性治理口述自测：死循环防护三方法 + 三层根因与收敛方案（Phase2 验收映射4 上；纯面试口述类省略立项三问；相关面试题：Agent Loop 可靠性治理/ReAct 死循环防护，均第一梯队）
+  2. dba52801-3c7e-43d4-bb00-e51a7b457aca Function Call 底层 + Agent vs Workflow 口述自测：LLM 不执行函数 + 控制权归属与混合架构（Phase2 验收映射4 下；相关面试题：Function Calling 全链路与训练原理/Agent vs Workflow + 混合架构，均第一梯队）
+  - created_at（飞书 API 实证，快照缺失经 `task tasks get` 获取写回）：1796164596113 / 1796164601471
+- 7.4 汇总活跃未完成 9 个，按 created_at 排序：SpringCloud(0fa7ef57)→Multi-Agent(c5e65f5b)→Plan-Execute(e9d581b1)→SSE(ff5b5d22)→微服务化改造(f6ff9605)→Micrometer(0ed5d4f8)→决策日志#04(c7db1a93)→AgentLoop口述(237c9f92)→FunctionCall口述(dba52801)；无第 10 个，无需冻结
+- 7.5 窗口锚定（无条件重写 due）：前3=2026-12-02（SpringCloud/Multi-Agent/Plan-Execute，patch 成功）、中3=2026-12-03（SSE/微服务化/Micrometer，patch 成功）、后3=2026-12-04（决策日志#04 patch 成功 + 2 个新任务创建时即设）
+- 7.6 excluded.json 无复活（无 VANISHED，无新增）
+- 7.7 snapshot.json 已保存：55 个任务（53 旧+2 新），全部字段 guid/summary/due/created_at/completed/frozen；顶层 current_phase=2、phase_model=task_driven、updated=2026-12-02
+
+## 步骤8 融合教程生成
+- 8.1 待处理列表：今天 due 3 个（SpringCloud/Multi-Agent/Plan-Execute）+ 逾期 0（窗口锚定后无逾期）= 3 个
+- 8.2 幂等三信号：远程与本地一致（fetch HEAD=f767766，本地有未提交变更未执行 pull --rebase，仅本地比对，记日志不阻塞）
+  - SpringCloud 0fa7ef57：注册表命中（generated_at=2026-10-14，feishu_comment_id 已有）+ 文件命中（assignments/2026-10-14/springcloud-microservice-basics/*.html）→ 跳过（不生成不评论）
+  - Multi-Agent c5e65f5b：注册表未命中、assignments 无 multi-agent 相关 slug → 生成
+  - Plan-Execute e9d581b1：注册表未命中、无 plan-execute 相关 slug → 生成
+- 8.3 生成 2 篇（11 节校验含 11.0 表格包裹/11.1-11.2 代码块纯文本+括号引号平衡/11.3 结构/11.4 内容完整性+立项三问/11.6 术语桥接抽查/11.7 视觉模板锚点，全部 PASS；首跑 Multi-Agent 篇代码块注释编号"1)"半角括号致括号平衡误报，改"1、"后复检通过）：
+  1. assignments/2026-12-02/multi-agent-supervisor-graph/Multi-Agent-多智能体协作实战：Spring-AI-Alibaba-Graph-编排接入与参数调优.html（约 55min；四种编排模式 + Supervisor StateGraph 循环委派实战 + 参数调优 + A2A 认知层；立项三问：1.1.2.x 开箱 Supervisor/Graph（Maven Central 实证同线 1.1.2.0~1.1.2.4-security-fix，示例 tag v1.1.2.2）vs 更高 GA 2.0.3.0/2.1.0.0/2.1.0.1 vs BOM 锁 1.1.x 配套 Spring AI 1.1.x）
+  2. assignments/2026-12-02/plan-execute-planner-executor/Plan-Execute-计划执行模式实战：Planner-Executor-两阶段-Agent-原理.html（约 60min；三范式选型表 + entity() 结构化输出 Planner + Tool-Calling Loop Executor + Replan 循环与步数护栏；立项三问：1.1.x 无 P&E 开箱（自研声明：对标 LangGraph4j 官方 how-to + Anthropic effective-agents，方案取自企业级最佳实践）vs 更高 GA 2.1.0 有 native structured output 但依旧无 P&E 开箱 vs BOM 锁 1.1.x 升级零收益）
+  - 镜像补抓：docs/springai-alibaba-official/（java2ai.com 多智能体文档 2 页，_manifest.txt 已追加，spring-ai-alibaba-bom Maven Central 2.1.0.1 实证）
+- 8.4 git add assignments/ docs/ skills/term-whitelist.md && commit "feat(tutorial): 2026-12-02 生成2篇融合教程（Multi-Agent Supervisor 实战 / Plan-Execute 最小实现）"（5045632）→ push main 成功（注：沙箱首次 commit 因缺 git identity 失败，按仓库历史配置 user cnddb-2024 后成功）
+- 8.5 飞书云盘上传（create-folder 三层：2026-12-02 目录 token=BM7Yf0877l7athdUKNycqjCHn0b）：
+  - Multi-Agent 教程 file_token=BrqsbVBEOo3hxmxVHbpcwp2QnUd url=https://my.feishu.cn/file/BrqsbVBEOo3hxmxVHbpcwp2QnUd
+  - Plan-Execute 教程 file_token=MZSGb7etfoH1Iaxqw4jcNvEdntf url=https://my.feishu.cn/file/MZSGb7etfoH1Iaxqw4jcNvEdntf
+  - 注册表写入两 guid 条目（feishu_url/feishu_file_token/feishu_folder_path/raw_url_status）+ 云盘目录缓存更新；commit "chore(registry): 2026-12-02 教程注册表更新"（b3989c9）→ push 成功
+- 8.6 评论（单任务单命令）：
+  - ⚠️ 事故记录：Multi-Agent 评论首次发送成功，但解析脚本误用 comment_id 字段（实际返回结构为 data.id）判为 None，未核对即重发一次 → 任务下现存 2 条相同内容评论（id 以 7714470869627587609 为准）。lark-cli task 无评论删除命令，无法撤销，已如实记录。后续运行注意：+comment 成功返回的 comment_id 取 data.id 字段，判空必须先核对原始返回再决定是否重发
+  - Plan-Execute comment_id=7714470919669861624（单次成功）
+  - 回写注册表 commit "chore(registry): 2026-12-02 回写教程评论 ID（2 条）"（c0edf23）→ push 成功
+- 8.7 本地预览：2 篇复制到 /workspace/今日作业教程_2026-12-02/，http.server 8765 已启动（GET / = 200）。注：本环境无 OpenPreview 工具，URL 以汇报形式返回
+- 8.8 无教程生成失败
+- 术语白名单：20 个新术语入"待观察"组（Multi-Agent 篇 12 + Plan-Execute 篇 8，维护记录追加；结构化输出/Token 预算/Plan-Execute 已在组内不重复）
+
+## 步骤9 写回与兜底
+- 9.1 本日志写入完成
+- 9.2 统一提交剩余变更（显式路径 add）：java-ai-agent-roadmap.html（today-marker）、assets/charts.js（me 数组 + RADAR_DAILY）、.trae/snapshot.json、.trae/feishu_drive_cache.json、.trae/newtask_1202_{1,2}.json、.trae/logs/2026-12-02.log；commit "chore(daily): 2026-12-02 每日维护" → push main
+- 9.3 汇报本次运行结果（见会话答案）

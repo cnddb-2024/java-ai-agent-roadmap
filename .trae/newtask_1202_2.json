@@ -1,0 +1,13 @@
+{
+  "summary": "Function Call 底层 + Agent vs Workflow 口述自测：LLM 不执行函数 + 控制权归属与混合架构（Phase2 验收映射4 下）",
+  "description": "【学习目标】该任务对应Phase2 验收映射4 口述自测（下），目标是合上资料讲清 Function Call 底层（LLM 不执行函数）与 Agent vs Workflow 分界——均为一面热点，Phase2 验收标准第 1 条剩余两项的自查项。\n【知识点】Function Call 四步流程（意图识别→生成结构化调用→运行时执行→结果回喂）/LLM 只输出工具调用意图不执行函数/并行调用/SFT 教格式流程与 RLHF 教决策克制/五类 SFT 场景/Agent vs Workflow 控制权归属（LLM 动态决策 vs 代码静态编排）/Token、稳定性、可控性三维权衡/混合架构按任务可枚举性切分\n【学习资源】Spring AI Tool Calling 官方文档: https://docs.spring.io/spring-ai/reference/1.1/api/tools.html（本地镜像 docs/springai-official/1.1/api/tools.md）; Anthropic Building Effective Agents: https://www.anthropic.com/research/building-effective-agents ; 快手真题「为什么很多 Agent 最终以 Workflow 形式实现」（牛客 2026-09）\n【验收标准】合上资料能完整口述 Function Call 四步流程并强调「LLM 不执行函数，运行时才是执行者」；能讲 SFT/RLHF 在工具调用训练中的分工；能回答快手真题「为什么很多 Agent 最终以 Workflow 形式实现而非完全自由规划」；能按任务可枚举性给出混合架构切分原则并各举一例。\n【相关面试题】Function Calling 全链路与训练原理（第一梯队）；Agent vs Workflow + 混合架构（第一梯队）",
+  "due": {
+    "timestamp": "1796342400000",
+    "is_all_day": true
+  },
+  "tasklists": [
+    {
+      "tasklist_guid": "5a08bfe3-e67f-49d7-9a33-f5681f22648d"
+    }
+  ]
+}

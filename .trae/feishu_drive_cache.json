@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-01",
+  "updated": "2026-12-02",
   "note": "飞书云盘目录 token 缓存。每次 lark-cli drive +create-folder 成功后立即把 folder_token 写入此文件,下次运行优先读此缓存避免重复创建。结构与 GitHub 仓库 assignments 目录树一致便于溯源。",
   "root": {
     "assignments": {
@@ -89,6 +89,20 @@
             "mcp-server-spring-ai": {
               "folder_token": "PFRWfv3VTlOLQedWVgKcJQUInDc",
               "url": "https://my.feishu.cn/drive/folder/PFRWfv3VTlOLQedWVgKcJQUInDc"
+            }
+          }
+        },
+        "2026-12-02": {
+          "folder_token": "BM7Yf0877l7athdUKNycqjCHn0b",
+          "url": "https://my.feishu.cn/drive/folder/BM7Yf0877l7athdUKNycqjCHn0b",
+          "slug_dirs": {
+            "multi-agent-supervisor-graph": {
+              "folder_token": "FsDSfFUkWlXW0ddzACwcTyaunMe",
+              "url": "https://my.feishu.cn/drive/folder/FsDSfFUkWlXW0ddzACwcTyaunMe"
+            },
+            "plan-execute-planner-executor": {
+              "folder_token": "WxsYfvh3PlFy1xdcdnLcvkFWnYz",
+              "url": "https://my.feishu.cn/drive/folder/WxsYfvh3PlFy1xdcdnLcvkFWnYz"
             }
           }
         }

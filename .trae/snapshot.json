@@ -1,12 +1,28 @@
 {
   "current_phase": 2,
   "phase_model": "task_driven",
-  "updated": "2026-12-01",
+  "updated": "2026-12-02",
   "tasks": [
+    {
+      "guid": "dba52801-3c7e-43d4-bb00-e51a7b457aca",
+      "summary": "Function Call 底层 + Agent vs Workflow 口述自测：LLM 不执行函数 + 控制权归属与混合架构（Phase2 验收映射4 下）",
+      "due": "2026-12-04",
+      "created_at": "1796164601471",
+      "completed": false,
+      "frozen": false
+    },
+    {
+      "guid": "237c9f92-43c0-426a-926b-f947e7d85dd1",
+      "summary": "Agent Loop 可靠性治理口述自测：死循环防护三方法 + 三层根因与收敛方案（Phase2 验收映射4 上）",
+      "due": "2026-12-04",
+      "created_at": "1796164596113",
+      "completed": false,
+      "frozen": false
+    },
     {
       "guid": "c7db1a93-5ed8-4a31-bfb7-0b04d35b607c",
       "summary": "技术决策日志 #04：项目1 微服务拆分边界 + 熔断限流方案选型（Gateway+Resilience4j vs Sentinel，贯穿线）",
-      "due": "2026-12-03",
+      "due": "2026-12-04",
       "created_at": "1796078136129",
       "completed": false,
       "frozen": false
@@ -30,7 +46,7 @@
     {
       "guid": "ff5b5d22-5a25-4a1c-b64b-10e4d6e5931b",
       "summary": "流式输出 SSE 与令牌桶限流实战：Spring AI ChatClient 流式接口 + Spring Cloud Gateway RequestRateLimiter 接入与参数调优（智能客服流式地基，Phase2 工程化补齐）",
-      "due": "2026-12-02",
+      "due": "2026-12-03",
       "created_at": "1791960342136",
       "completed": false,
       "frozen": false
@@ -64,7 +80,7 @@
       "summary": "MCP 协议实战：Spring AI 1.1.x 写一个能被任意客户端调用的 MCP Server（Phase2 差异化筹码）",
       "due": "2026-12-01",
       "created_at": "1789684757530",
-      "completed": false,
+      "completed": true,
       "frozen": false
     },
     {
@@ -72,7 +88,7 @@
       "summary": "ReAct Agent 实战：Spring AI Tool-Calling Loop 实现 思考-行动-观察 循环 + 死循环防护（Phase2 Agent 进阶）",
       "due": "2026-12-01",
       "created_at": "1789684756834",
-      "completed": false,
+      "completed": true,
       "frozen": false
     },
     {
@@ -94,7 +110,7 @@
     {
       "guid": "0fa7ef57-dfb0-4fee-bc92-e707e741d3a4",
       "summary": "SpringCloud 微服务基础实战：Nacos 注册中心 + Gateway 网关 + OpenFeign 声明式调用（项目1 微服务化第一步，Phase2 工程化补齐）",
-      "due": "2026-12-01",
+      "due": "2026-12-02",
       "created_at": "1789598123265",
       "completed": false,
       "frozen": false
