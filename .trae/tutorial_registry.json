@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-01",
+  "updated": "2026-12-02",
   "entries": {
     "fe5fd757-cd63-4848-bafb-3e39cd001cee": {
       "summary": "Rerank 重排序实战：Cohere Rerank / bge-reranker 接入 + 召回排序优化与延迟代价评估",
@@ -298,6 +298,26 @@
       "feishu_folder_path": "assignments/2026-12-01/mcp-server-spring-ai/",
       "generated_at": "2026-12-01",
       "feishu_comment_id": "7714099275277274312"
+    },
+    "c5e65f5b-5de9-4870-afdb-361c4f09d2ba": {
+      "summary": "Multi-Agent 多智能体协作实战：Spring AI Alibaba Graph 编排接入与参数调优（Supervisor 委派模式，Phase2 Agent 进阶）",
+      "slug": "multi-agent-supervisor-graph",
+      "tutorial_path": "assignments/2026-12-02/multi-agent-supervisor-graph/Multi-Agent-多智能体协作实战：Spring-AI-Alibaba-Graph-编排接入与参数调优.html",
+      "feishu_url": "https://my.feishu.cn/file/BrqsbVBEOo3hxmxVHbpcwp2QnUd",
+      "feishu_file_token": "BrqsbVBEOo3hxmxVHbpcwp2QnUd",
+      "feishu_folder_path": "assignments/2026-12-02/multi-agent-supervisor-graph",
+      "raw_url_status": "unavailable_github_repo_404",
+      "generated_at": "2026-12-02"
+    },
+    "e9d581b1-b66a-4a1c-957e-adb67126c407": {
+      "summary": "Plan-Execute 计划执行模式实战：Planner-Executor 两阶段 Agent 原理 + Spring AI 最小可运行示例（对比 ReAct 三范式选型，Phase2 Agent 进阶）",
+      "slug": "plan-execute-planner-executor",
+      "tutorial_path": "assignments/2026-12-02/plan-execute-planner-executor/Plan-Execute-计划执行模式实战：Planner-Executor-两阶段-Agent-原理.html",
+      "feishu_url": "https://my.feishu.cn/file/MZSGb7etfoH1Iaxqw4jcNvEdntf",
+      "feishu_file_token": "MZSGb7etfoH1Iaxqw4jcNvEdntf",
+      "feishu_folder_path": "assignments/2026-12-02/plan-execute-planner-executor",
+      "raw_url_status": "unavailable_github_repo_404",
+      "generated_at": "2026-12-02"
     }
   }
 }
