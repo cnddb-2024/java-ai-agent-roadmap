@@ -6,6 +6,8 @@
 
 定时任务在每日维护流程中，识别当天 due 的作业任务，为每个任务生成一份个性化的融合教程。也可在用户对话中手动触发。
 
+**模式边界（2026-12-02 起）**：本 skill 仅 knowledge 模式产出——MODE=project 时每日维护跳过全部教程生成（SKILL.md 步骤 8 头部约束），实战引导由 skills/spec-driven-project.md（code 类强模型会话）或领域专属实战 skill 负责。
+
 ## 输入
 
 | 参数 | 说明 |
@@ -508,6 +510,8 @@ print('视觉模板校验通过')
 **三级验证链（所有框架行为断言，效力递增）**：本地镜像 → 官网抓取 → jar 实证（javap + META-INF/spring-configuration-metadata.json）；文档与 jar 冲突以 jar 为准。
 
 **版本时效（2026-10-17 用户补充）**：教程主线必须基于当前所用版本（以镜像 _manifest.txt 对齐的 GA 版本为准）的开箱用法，不得以过时方案为主线；旧版本做法仅作"了解即可"对照，其他框架同理。
+
+**版本基线锚定（2026-12-02 用户强制约束）**：教程中 Spring AI 的"当前所用版本"一律锚定 springai2-demo 架构版本（**Spring AI 2.0.1 GA**，docs/springai-official/_manifest.txt aligned: 2.0.1 为凭证）；后续教程产出的 Spring AI 版本断言以此为基线，**已产出的旧版本教程不回改不受影响**。其他框架沿用 _manifest.txt 对齐规则。
 
 **禁止**：从未审查到的代码路径推断全局行为 / 凭训练记忆断言版本特定行为 / 把"文档没写"当"功能不存在"。
 

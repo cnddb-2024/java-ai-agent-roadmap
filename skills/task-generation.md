@@ -15,6 +15,7 @@
 - Phase 0 未全部完成时，不得创建 Phase 1 任务
 - 同一 Phase 内，按核心内容列表顺序拆解
 - 每个任务应是前一个的自然延伸，不是跳跃式
+- Phase 内部按 知识点学习 →（前置齐备）→ 实战项目 → 恢复知识点学习 循环推进；项目是 Phase 验收项，Phase 门控保证不会一直学习不实战（见原则 6）
 
 ### 2. 粒度控制
 
@@ -38,6 +39,11 @@
 3. 有开箱 → 任务形态必须是"框架组件接入 + 参数调优"，summary/description 标注框架与版本；禁止生成手写实现任务
 4. 无开箱 → 才允许自研任务，且 description 必须标注：自研范围 + 对标对象 + 待官方实现后替换；**自研实现方案必须来自网络检索的企业级最佳实践**（GitHub 优秀开源实现、官方博客、GitHub Discussions / Stack Overflow 等），不得自行发明，无成熟参考时标注"暂无业界成熟方案，最小自拟实现"
 
+**版本基线锚定（2026-12-02 用户强制约束：全面向 springai2-demo 架构版本对齐）**：
+- 立项三问与开箱判定中的"当前所用版本"，**Spring AI 一律锚定为 springai2-demo 架构版本（Spring AI 2.0.1 GA）**，以 docs/springai-official/_manifest.txt（aligned: 2.0.1，2026-10-17）为对齐凭证；
+- 后续一切任务拆解与教程产出的 Spring AI 版本断言以此为基线；**已产出的旧版本教程/任务不回改不受影响**；
+- 其他框架（LangChain4j / Python 库 / 中间件等）沿用"当前所用版本"三级验证链规则不变。
+
 **三级验证链（所有版本/能力断言，效力递增）**：本地镜像 → 官网抓取 → jar 实证；文档与 jar 冲突以 jar 为准。
 
 **镜像规则**：官方文档镜像位于仓库 docs/springai-official/（每页一 .md，URL 路径即文件路径；_manifest.txt 为来源清单）。拆解任务前先在镜像定位相关章节，缺页先补抓再下断言（抓取与命名规则见 tutorial-fusion.md 第 13 节）。镜像按需调用：Grep 定位相关章节 → 只 Read 命中页面（通常 1–3 页），禁止整目录读入上下文。其他框架同规则使用 docs/<framework>-official/ 目录。
@@ -59,6 +65,13 @@
 - **无论 C=0 还是 C>0，只要 N < 9 就拆解补充**（C=0 也触发拆解）
 - 当前 Phase 核心内容与验收标准任务映射已全部拆解且全部完成 → 按 SKILL.md 7.3.6 验收门控进入下一 Phase 再拆解；未全部完成时继续从当前 Phase 未覆盖知识点（含验收映射任务）拆解，不足 9 个则有多少创建多少
 - 如果路线图已到末尾或无法再拆解，**有多少创建多少，不凑数**
+
+### 6. 双模式节奏（2026-12-02 起，知识/实战分治）
+
+- 学习分两形态：**小知识点学习**（本 skill 拆解对象）与**实战项目**（不从本 skill 拆解）
+- 实战项目执行：kind=code 由 skills/spec-driven-project.md（强模型会话 spec 驱动，独立 GitHub 仓库）；kind=text 产出文本形式的任务和测验（像教程那样产出文本，由领域专属"小学习/大测验" skill 承接，本仓库无此类项目）
+- 实战项目进入判定 = SKILL.md 7.0 前置齐备判定（仅 study_mode.json 注册表 status="pending" 的项目参与；draft/deprecated/completed 不参与），触发后每日维护整体短路，**实战期间禁止拆解任何小知识点任务**（含贯穿线），实战结束后恢复
+- 项目数量少而精（本路线图有效 2 个：智能客服 + iclaw；生产级 RAG 已废弃存档），**新增项目仅由用户手动维护 .trae/study_mode.json 注册表，每日维护无权新增**
 
 ## 拆解流程
 
@@ -124,7 +137,7 @@
 验收标准任务映射（2026-11-03 评估后固化，供 7.3.6 门控与拆解对照，确保该学的绝不漏学）：
 1. MCP Server 能被任意 MCP 客户端调用 → 对应已创建任务「MCP 协议实战」
 2. 项目 1 微服务化改造完成 → 待拆解落地任务（SpringCloud 基础之上的网关路由/熔断降级接入项目 1）
-3. 智能客服项目：意图路由 + 多轮记忆 + 流式 + 工具调用 → 立项与开发任务待拆解（暂缓，由后续飞书任务布置引出，不立即创建）
+3. 智能客服项目：意图路由 + 多轮记忆 + 流式 + 工具调用 → 已结构化为 .trae/study_mode.json 项目注册表 project-1-smart-customer-service（含项目 1 微服务化改造，基于 springai2-demo 架构版本 Spring AI 2.0.1 基线），由 SKILL.md 7.0 前置齐备自动触发 spec 驱动实战（skills/spec-driven-project.md），不再"暂缓待引出"；前置关键词见注册表 prerequisites。另：iclaw 企业智能体（project-2-iclaw-enterprise-agent，draft）设计由用户后续提供，补齐 prerequisites/acceptance 转 pending 后同规则触发
 4. Agent 死循环防护三方法 / Function Call 底层 / Agent vs Workflow → 口述自测任务待拆解
 5. Micrometer 全链路追踪接入 → 待拆解实战任务（仅有 Phase 0 基础教程，实战缺失）
 

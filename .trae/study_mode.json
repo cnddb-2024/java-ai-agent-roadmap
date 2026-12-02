@@ -1,0 +1,60 @@
+{
+  "version": 2,
+  "updated": "2026-12-02",
+  "mode": "knowledge",
+  "active_project": null,
+  "projects": [
+    {
+      "id": "project-0-production-rag",
+      "name": "生产级 RAG 项目（旧版 Spring AI quickstart 架构体系）",
+      "phase": 1,
+      "kind": "code",
+      "status": "deprecated",
+      "repo_url": null,
+      "started_at": null,
+      "completed_at": "2026-09-18",
+      "deprecate_reason": "基于旧版 Spring AI quickstart 架构，2026-12-02 版本基线对齐 springai2-demo（Spring AI 2.0.1 GA）后废弃；历史产出存档保留",
+      "prerequisites": [],
+      "acceptance": []
+    },
+    {
+      "id": "project-1-smart-customer-service",
+      "name": "智能客服项目（含项目 1 微服务化改造）",
+      "phase": 2,
+      "kind": "code",
+      "status": "pending",
+      "repo_url": null,
+      "started_at": null,
+      "completed_at": null,
+      "prerequisites": [
+        "意图路由（SpringCloud 微服务）",
+        "多轮记忆（Redis 会话记忆与缓存）",
+        "流式（流式输出 SSE/令牌桶限流）",
+        "工具调用（ReAct Agent 实战）",
+        "MCP（MCP 协议实战）",
+        "异步（RabbitMQ 异步文档入库）",
+        "追踪（Micrometer 全链路追踪）"
+      ],
+      "acceptance": [
+        "意图路由 + 多轮记忆 + 流式 SSE + 工具调用的可运行智能客服 demo（微服务架构，基于 springai2-demo 架构版本 Spring AI 2.0.1 GA）",
+        "独立 GitHub 仓库含 README / 架构选型文档 / ADR / 验收报告",
+        "能口述项目架构决策（选型理由 / 放弃了什么 / 代价是什么）"
+      ]
+    },
+    {
+      "id": "project-2-iclaw-enterprise-agent",
+      "name": "企业智能体 iclaw",
+      "phase": 2,
+      "kind": "code",
+      "status": "draft",
+      "repo_url": null,
+      "started_at": null,
+      "completed_at": null,
+      "design_note": "未完全设计。本次计划不做设计，后续由用户提 iclaw 设计及需求后补充 prerequisites/acceptance 并转 status=pending",
+      "prerequisites": [],
+      "acceptance": []
+    }
+  ],
+  "history": [],
+  "notes": "判定规则见 skills/roadmap-daily-maintainer/SKILL.md 步骤 7.0。status 取值：pending（可触发实战）/ draft（设计未定，不参与触发）/ completed（已完成）/ deprecated（已废弃，仅存档）。kind 取值：code（spec 驱动独立仓库实战，skill=spec-driven-project.md）/ text（文本任务+测验产出，如英语大测验，由领域专属小学习/大测验 skill 承接）。prerequisites 按 summary 关键词匹配 snapshot 中 completed 任务：括号内为匹配关键词，支持 / 分隔多候选子串，任一子串命中即算命中该主题；须存在 completed 命中任务且无同主题未完成任务。版本基线：Spring AI 锚定 springai2-demo 架构版本（Spring AI 2.0.1 GA），docs/springai-official/_manifest.txt 为对齐凭证。"
+}
