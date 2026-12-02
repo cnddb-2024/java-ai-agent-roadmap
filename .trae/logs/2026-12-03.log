@@ -1,0 +1,84 @@
+# 2026-12-03 每日维护运行日志（roadmap-daily-maintainer v1.4.0）
+
+## 环境与初始化
+- 运行时间：2026-12-03（北京时间），DAY_NUM=128
+- TODAY=2026-12-03 / TODAY_TS=1796256000000 / TOMORROW_TS=1796342400000 / DAY_AFTER_TS=1796428800000
+- PHASE=2（snapshot.json 顶层 current_phase，非迁移兜底）
+- MODE=knowledge（.trae/study_mode.json mode 字段，active_project=null）
+
+## 步骤 1-4
+1. 仓库拉取：成功（clone + git fetch origin main 无远程新提交）
+2. .trae/logs 目录创建：成功
+3. 时间/阶段/模式初始化：成功（全程复用，未重复计算）
+4. 飞书鉴权：lark-cli auth status 不支持（凭证外部提供环境限制），改用实际 API 调用验证——tasklists list 返回 ok=true, identity=user，清单"Java AI Agent 转型学习计划" guid=5a08bfe3-e67f-49d7-9a33-f5681f22648d。鉴权视为通过。
+
+## 步骤 5 反馈层
+- today-marker：第 127 天 → 第 128 天（Phase 2 · knowledge 格式不变）
+- charts.js __RADAR_GAP__.me：[88,47,67,47,69,73,64] → [88,54,67,47,69,73,64]（NEW_DONE 2 个 Agent 编排类实战：Plan-Execute、Multi-Agent，Agent编排 +7，沿用 12-01 惯例）
+- charts.js __RADAR_DAILY__：[45,30,40,40,20,25] → [80,50,55,70,25,43]（近 7 天窗口 5 个到期任务完成 4 个：MCP/ReAct/Plan-Execute/Multi-Agent；SpringCloud 逾期未完成）
+
+## 步骤 6 采集与 diff
+- 飞书任务总数：55（48 完成 + 7 活跃未完成 + 0 冻结）
+- NEW_DONE=2：e9d581b1 Plan-Execute 计划执行模式实战、c5e65f5b Multi-Agent 多智能体协作实战（均 12-02 晚完成）
+- VANISHED=0 / NEW_APPEARED=0
+- assignments/ 扫描：21 个日期目录；最近 7 天产出 2026-12-01（2 篇）、2026-12-02（2 篇）
+- 6.5 补写描述：7 个活跃任务 description 均非空且含【相关面试题】，无需补写
+
+## 步骤 7 滑动窗口
+- 7.0 模式判定（唯一入口）：MODE=knowledge；候选项目 project-1-smart-customer-service（status=pending, phase=2 <= PHASE=2）。前置逐项判定（关键词匹配 snapshot 任务 summary）：
+  1. 意图路由（SpringCloud 微服务）：存在活跃未完成 0fa7ef57 且无 completed 命中 → ✗
+  2. 多轮记忆（Redis 会话记忆与缓存）：4642a9f0 completed ✓
+  3. 流式（流式输出 SSE/令牌桶限流）：ff5b5d22 活跃未完成 → ✗
+  4. 工具调用（ReAct Agent 实战）：084bb411 completed ✓
+  5. MCP（MCP 协议实战）：a63ae1ea completed ✓
+  6. 异步（RabbitMQ 异步文档入库）：c3902111 completed ✓
+  7. 追踪（Micrometer 全链路追踪）：0ed5d4f8 活跃未完成 → ✗
+  → 3/7 满足，前置不齐 → 维持 knowledge，未切入 project
+- 7.1 N=7，G=max(0,9-7)=2；无冻结任务可解冻，G'=2
+- 7.3 拆解：Phase 2 核心内容与验收映射任务已【全部拆解】（SpringCloud/OpenFeign=0fa7ef57、流式+令牌桶=ff5b5d22、项目1改造=f6ff9605、Micrometer=0ed5d4f8、决策日志#04=c7db1a93、口述自测=237c9f92/dba52801；Redis/MQ/ReAct/Plan-Execute/Multi-Agent/MCP 已完成）但未全部 completed → 7.3.6 门控不推进 Phase（current_phase 保持 2）；无未覆盖知识点 → 按 task-generation.md 原则 5"有多少创建多少"，新拆解任务=0
+- 7.5 窗口锚定（无条件重写 due，7 个活跃任务按 created_at 排序）：
+  - 今天（2026-12-03）：0fa7ef57 SpringCloud 微服务基础实战、ff5b5d22 流式 SSE+令牌桶限流、f6ff9605 项目1 微服务化改造
+  - 明天（2026-12-04）：0ed5d4f8 Micrometer 全链路追踪、c7db1a93 技术决策日志 #04、237c9f92 Agent Loop 死循环防护口述自测
+  - 后天（2026-12-05）：dba52801 Function Call 底层 + Agent vs Workflow 口述自测
+  - 全部 patch ok=True；第 10 个及以后：无（活跃任务仅 7 个，无冻结）
+- 7.6 excluded.json 无变化（VANISHED=0，无复活标题）
+- 7.7 snapshot.json 保存：55 任务（含 completed/due/created_at/frozen），顶层 current_phase=2 / phase_model=task_driven / updated=2026-12-03
+
+## 步骤 8 融合教程（MODE=knowledge 执行）
+- 8.1 待处理列表：今天 due 3 个（0fa7ef57、ff5b5d22、f6ff9605）+ 逾期未完成 0 个
+- 8.2 幂等检查（三信号，git fetch 同步远程无新提交）：
+  - 0fa7ef57 SpringCloud：注册表 guid 命中（generated_at=2026-10-14，含 feishu_comment_id）→ 跳过（信号①注册表）
+  - ff5b5d22 流式 SSE+令牌桶：三信号未命中 → 生成
+  - f6ff9605 项目1 Gateway 熔断：三信号未命中 → 生成
+- 8.3 生成（镜像先行 + 网络来源 ≥5 + 8.3 固定视觉模板 + 术语桥接）：
+  - assignments/2026-12-03/streaming-sse-token-bucket/流式输出-SSE-与令牌桶限流实战：Spring-AI-ChatClient-流式接口.html（29 KB，9 代码块/4 表格/11 来源，Spring AI 2.0.1 GA + Gateway 4.3.5 基线，立项三问齐备）
+  - assignments/2026-12-03/project1-gateway-circuitbreaker/项目1-微服务化改造实战：Spring-Cloud-Gateway-统一路由-RAG-服务.html（36 KB，11 代码块/3 表格/8 来源，立项三问沿用任务 description 现成内容）
+  - 校验（11.0/11.1/11.2/11.3/11.4/11.6/11.7）：两篇全部 PASS（各 1 轮修复后通过），另有独立复核 PASS
+- 8.4 提交：55175f9 feat(tutorial): 2026-12-03 生成2篇融合教程（含 term-whitelist.md 待观察组 +28 术语）→ push 成功
+- 8.5 上传飞书云盘：
+  - 新建目录 assignments/2026-12-03（DSXafmLYRluSQ5dCAk9cyOfOnJg）→ streaming-sse-token-bucket（VVhvfPcWtlmxD9dg35XcDjG0nth）、project1-gateway-circuitbreaker（A7YgfNUhUlWX1IdDZOKcUb1jngd），已写入 feishu_drive_cache.json
+  - 上传：流式篇 file_token=HhbxbnCbdoQxosxUvlscpN72nqe（https://my.feishu.cn/file/HhbxbnCbdoQxosxUvlscpN72nqe）；熔断篇 file_token=Hyd7blrIao4xVxxQdltc2NjcnzK（https://my.feishu.cn/file/Hyd7blrIao4xVxxQdltc2NjcnzK）
+  - 注册表新增 2 条（feishu_url/feishu_file_token/feishu_folder_path/raw_url_status=unavailable_github_repo_404），commit e7bc3ce → push 成功
+- 8.6 评论（单任务单命令，发送前查注册表无 feishu_comment_id）：
+  - ff5b5d22：comment_id=7714845525358431162 ✓ 已回写注册表
+  - f6ff9605：comment_id=7714845565902195707 ✓ 已回写注册表
+  - 回写 commit 6fde4cd → push 成功
+- 8.7 本地预览：跳过（当前沙箱环境无 OpenPreview 工具，无法向用户暴露 localhost 预览链接；教程可通过飞书云盘 URL 预览）
+- 8.8 无生成失败任务
+
+## study_mode.json 变更
+- 无（MODE=knowledge 维持，未切入/切出实战）
+
+## 注册表变更明细
+- 新增：ff5b5d22-5a25-4a1c-b64b-10e4d6e5931b（streaming-sse-token-bucket）、f6ff9605-5f71-488f-bc8c-9f370f732586（project1-gateway-circuitbreaker）
+- 回写：上述两条 feishu_comment_id
+- updated: 2026-12-02 → 2026-12-03
+
+## 提交记录（均推送成功）
+1. 55175f9 feat(tutorial): 2026-12-03 生成2篇融合教程（流式SSE+令牌桶限流 / 项目1 Gateway统一路由+熔断降级）
+2. e7bc3ce chore(registry): 2026-12-03 教程注册表更新（2 条新增+云盘目录缓存）
+3. 6fde4cd chore(registry): 2026-12-03 回写教程评论 ID（2 条）
+4. （本次）chore(daily): 2026-12-03 每日维护
+
+## 结论
+本次运行成功：反馈层已更新、窗口已锚定（今天3/明天3/后天1）、Phase 2 门控未推进（等 7 个活跃任务完成）、2 篇新教程生成并送达飞书。project-1 智能客服触发前置 3/7，剩余前置：SpringCloud 微服务基础、流式 SSE+令牌桶、Micrometer 全链路追踪。

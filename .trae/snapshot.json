@@ -1,7 +1,7 @@
 {
   "current_phase": 2,
   "phase_model": "task_driven",
-  "updated": "2026-12-02",
+  "updated": "2026-12-03",
   "tasks": [
     {
       "guid": "dba52801-3c7e-43d4-bb00-e51a7b457aca",
@@ -56,7 +56,7 @@
       "summary": "Plan-Execute 计划执行模式实战：Planner-Executor 两阶段 Agent 原理 + Spring AI 最小可运行示例（对比 ReAct 三范式选型，Phase2 Agent 进阶）",
       "due": "2026-12-02",
       "created_at": "1791960335066",
-      "completed": false,
+      "completed": true,
       "frozen": false
     },
     {
@@ -64,7 +64,7 @@
       "summary": "Multi-Agent 多智能体协作实战：Spring AI Alibaba Graph 编排接入与参数调优（Supervisor 委派模式，Phase2 Agent 进阶）",
       "due": "2026-12-02",
       "created_at": "1791960327458",
-      "completed": false,
+      "completed": true,
       "frozen": false
     },
     {
