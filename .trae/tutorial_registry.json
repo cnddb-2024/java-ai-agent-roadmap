@@ -332,7 +332,8 @@
       "feishu_url": "https://my.feishu.cn/file/HhbxbnCbdoQxosxUvlscpN72nqe",
       "feishu_file_token": "HhbxbnCbdoQxosxUvlscpN72nqe",
       "feishu_folder_path": "assignments/2026-12-03/streaming-sse-token-bucket/",
-      "generated_at": "2026-12-03"
+      "generated_at": "2026-12-03",
+      "feishu_comment_id": "7714845525358431162"
     },
     "f6ff9605-5f71-488f-bc8c-9f370f732586": {
       "guid": "f6ff9605-5f71-488f-bc8c-9f370f732586",
@@ -344,7 +345,8 @@
       "feishu_url": "https://my.feishu.cn/file/Hyd7blrIao4xVxxQdltc2NjcnzK",
       "feishu_file_token": "Hyd7blrIao4xVxxQdltc2NjcnzK",
       "feishu_folder_path": "assignments/2026-12-03/project1-gateway-circuitbreaker/",
-      "generated_at": "2026-12-03"
+      "generated_at": "2026-12-03",
+      "feishu_comment_id": "7714845565902195707"
     }
   }
 }
