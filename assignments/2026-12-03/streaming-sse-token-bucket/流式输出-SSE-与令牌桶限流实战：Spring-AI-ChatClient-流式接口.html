@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>流式输出 SSE 与令牌桶限流实战：Spring AI ChatClient 流式接口 + Spring Cloud Gateway RequestRateLimiter 接入与参数调优（智能客服流式地基，Phase2 工程化补齐）</title>
+<style>
+:root {
+  --bg: #fafaf7;
+  --bg2: #f3f1ea;
+  --ink: #1a1a1a;
+  --muted: #6b6b6b;
+  --accent: #b8860b;
+  --accent2: #2c3e50;
+  --rule: #e0ddd3;
+  --code-bg: #1c2128;
+  --code-ink: #e6edf3;
+}
+* { box-sizing: border-box; }
+body {
+  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.7;
+  margin: 0;
+  padding: 0;
+}
+.container { max-width: 880px; margin: 0 auto; padding: 48px 32px 80px; }
+.hero { border-left: 4px solid var(--accent); padding: 8px 0 8px 20px; margin-bottom: 40px; }
+.hero .phase { color: var(--accent); font-weight: 600; font-size: 0.9rem; letter-spacing: 0.05em; text-transform: uppercase; }
+.hero h1 { font-size: 1.85rem; margin: 8px 0 12px; line-height: 1.3; }
+.hero .meta { color: var(--muted); font-size: 0.92rem; }
+.hero .meta strong { color: var(--ink); }
+h2 { font-size: 1.3rem; margin-top: 44px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
+h3 { font-size: 1.08rem; margin-top: 28px; color: var(--accent2); }
+p { margin: 12px 0; }
+ul, ol { padding-left: 24px; }
+li { margin: 6px 0; }
+code {
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  background: var(--bg2);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+pre {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  padding: 18px 20px;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 16px 0;
+}
+pre code {
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  white-space: pre;
+  display: block;
+}
+table { border-collapse: collapse; margin: 16px 0; font-size: 0.92rem; width: 100%; }
+th, td { border: 1px solid var(--rule); padding: 10px 12px; text-align: left; white-space: nowrap; }
+th { background: var(--bg2); font-weight: 600; }
+.table-wrap { overflow-x: auto; margin: 16px 0; -webkit-overflow-scrolling: touch; }
+.table-wrap table { margin: 0; min-width: max-content; }
+.tip { background: var(--bg2); border-left: 3px solid var(--accent); padding: 12px 16px; border-radius: 0 6px 6px 0; margin: 16px 0; font-size: 0.94rem; }
+.src li { margin: 8px 0; font-size: 0.9rem; }
+.src a { color: var(--accent2); word-break: break-all; }
+footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="hero">
+<div class="phase">Phase 2 · 工程化补齐</div>
+<h1>流式输出 SSE 与令牌桶限流实战：Spring AI ChatClient 流式接口 + Spring Cloud Gateway RequestRateLimiter 接入与参数调优（智能客服流式地基，Phase2 工程化补齐）</h1>
+<div class="meta">总预估时长：<strong>55 min</strong>（SSE 流式接入 20 min / 网关限流 25 min / 口述自测 10 min）</div>
+</div>
+
+<h2>一、立项三问</h2>
+
+<p>这篇是 Phase2 工程化补齐任务：把项目 1 的问答接口升级为逐 token 下发的流式 SSE 输出，再在网关层给 AI 接口加上分布式令牌桶限流。动手前先按惯例过立项三问（开箱优先，先查官方有没有现成能力）。</p>
+
+<h3>当前版本有什么？</h3>
+<p><strong>Spring AI 2.0.1 GA</strong>：ChatClient 开箱支持流式编程模型——<code>stream()</code> 直接返回 Flux（Flux 是响应式编程库 Reactor 的异步"推"式数据流，类比 Java 8 Stream 的"拉"——生产者每产出一段就实时推给订阅者，机制见 2.3；本地镜像 docs/springai-official/api/chatclient.md 实证），流式返回有三种形态：<code>Flux&lt;String&gt; content()</code>（纯文本增量）、<code>Flux&lt;ChatResponse&gt; chatResponse()</code>（含元数据）、<code>Flux&lt;ChatClientResponse&gt; chatClientResponse()</code>（含 Advisor 执行上下文）。<strong>Spring Cloud Gateway 4.3.5 GA</strong>：Gateway 网关（类比 Nginx 反向代理加可编程过滤器——所有请求先进网关做鉴权、限流、路由再转发后端服务；它基于 WebFlux，即 Spring 的响应式 Web 框架，机制见 2.3）内置开箱的限流过滤器 RequestRateLimiter（官方封装好的"取令牌 → 放行/拒绝"，取不到令牌默认返回 429 Too Many Requests——HTTP 标准的"请求过多"状态码，客户端应据此退避重试），其 Redis 实现就是令牌桶（类比 Redis 里挂一个按固定速率补充令牌的计数器，请求先取令牌再放行，桶满则丢弃超量令牌——突发流量靠桶里的存量令牌消化），配好 <code>replenishRate</code> / <code>burstCapacity</code> 即生效（官方文档实证，见教程来源 2）。</p>
+
+<h3>更高 GA 版本有什么？</h3>
+<p>两者均无更高 GA：Spring AI 2.0.1 与 Gateway 4.3.5 就是当前各自系列的最新 GA 版本（2.1.0-M1 属里程碑预览版，不进入 GA 口径，仅作路线参考）。升级并不能带来本任务需要的额外开箱能力。</p>
+
+<h3>为什么不用更高版本？</h3>
+<p>按项目 Spring Boot 3.x + Spring Cloud BOM 锁定版本对齐：混入更高版本要动依赖树，且本任务两项能力（Flux 流式下发、Redis 令牌桶限流）在当前版本均已开箱齐备，没有升级收益。版本凭证：docs/springai-official/_manifest.txt 首行 <code>aligned: 2.0.1</code>（2026-10-17 经 Maven metadata 校验为最新 GA）。</p>
+
+<div class="tip">结论：两件事都直接用官方开箱实现——流式用 Spring AI 2.0.1 的 ChatClient.stream()，限流用 Gateway 4.3.5 的 RequestRateLimiter（Redis 令牌桶）。本篇全程无自研环节。</div>
+
+<h2>二、SSE 协议与流式输出原理</h2>
+
+<h3>2.1 SSE 报文长什么样</h3>
+<p>你已掌握的流式输出（SSE）底层就是它：服务端把 <code>Content-Type</code> 设为 <code>text/event-stream</code>，之后沿着一条不断开的 HTTP 连接持续写下"一问一答"风格的文本帧——每帧以 <code>data:</code> 开头、空行分隔：</p>
+
+<pre><code>HTTP/1.1 200 OK
+Content-Type: text/event-stream
+
+data: 好的，
+
+data: 您的订单
+
+data: 预计明天
+
+data: 发货。</code></pre>
+
+<p>大模型的回答是 token 一个个吐出来的，SSE 的"随产随推"正好匹配这个形态——第一个 token 生成完立刻可见，用户感知的等待时间从"全文生成完"缩短到"首 token 生成完"。消费端也开箱：浏览器用 EventSource（浏览器内置的 SSE 消费端 API），后端用 WebClient（WebFlux 的响应式 HTTP 客户端，类比 RestTemplate）都能逐帧消费。</p>
+
+<h3>2.2 SSE vs WebSocket</h3>
+<p>WebSocket（类比：HTTP 是"一问一答"的短信，WebSocket 是双方都拿起听筒的电话——先发一次 HTTP 握手请求升级协议，之后这条 TCP 连接双方任意时刻都能互发消息）常被拿来与 SSE 比较。对智能客服这类"用户提问、AI 持续作答"的单向流场景，SSE 更轻：</p>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>维度</th><th>SSE（text/event-stream）</th><th>WebSocket</th></tr></thead>
+<tbody>
+<tr><td>通信方向</td><td>单向：服务端 → 客户端推送</td><td>全双工：双方任意互发</td></tr>
+<tr><td>底层协议</td><td>普通 HTTP，天然穿过网关/代理</td><td>HTTP 握手后升级为独立 TCP 协议</td></tr>
+<tr><td>断线重连</td><td>浏览器 EventSource 自带自动重连</td><td>需自己实现心跳 + 重连</td></tr>
+<tr><td>数据格式</td><td>纯文本帧（data: 前缀）</td><td>文本 / 二进制帧</td></tr>
+<tr><td>接入成本</td><td>低：一个 Controller 方法即可</td><td>高：连接生命周期需自行管理</td></tr>
+<tr><td>AI 对话适用性</td><td>单问多答的流式下发正合适</td><td>语音通话、协同编辑等双向场景才需要</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>2.3 Flux 与背压：流式输出的"心跳"机制</h3>
+<p>第一问已带出 WebFlux 与 Flux，这里补全机制：WebFlux（类比传统 Tomcat 一请求占一个线程，WebFlux 用少量线程加事件循环承载海量连接，等待下游数据的线程不空转阻塞）基于 Reactor（Spring 生态的响应式编程库）展开，两个核心容器：<strong>Flux</strong>（类比 Java 8 的 Stream 是"你遍历它才给数据"的拉模型；Flux 是"生产者每产出一段就实时推给订阅者"的推模型，0..N 个元素异步到达）与 <strong>Mono</strong>（0..1 个元素的 Flux，单个结果用）。ChatClient.stream() 返回的 Flux&lt;String&gt; 里，每个元素就是模型刚吐出的一个文本增量。</p>
+
+<p><strong>背压（Backpressure）</strong>是这套机制的安全阀：类比 MySQL 主从复制里从库消费 binlog 太慢会拖慢主库——当消费者处理不过来，它通过 <code>request(n)</code> 把"我一次最多消化 n 个"的信号回传给生产者，生产者据此降速或缓存，防止未处理数据把内存撑爆。Reactor 天然内置背压协议，所以网关、HTTP 客户端到模型 SDK 整条链路谁慢一步都不会积压崩掉。</p>
+
+<div class="tip">镜像 Implementation Notes 实证（Spring AI 2.0.1）：流式只支持 Reactive 栈——传统 Servlet 应用（spring-boot-starter-web）也必须额外引入 spring-boot-starter-webflux 才能用 stream()；反过来纯响应式应用做非流式调用时要带 Servlet 栈且部分调用会阻塞。两类栈共存是 ChatClient 的官方设计，不是依赖冗余。</div>
+
+<h2>三、Spring AI ChatClient 流式接口实战</h2>
+
+<h3>3.1 依赖（Spring Boot 3.x + Spring AI 2.0.1）</h3>
+
+<pre><code>&lt;dependencyManagement&gt;
+    &lt;dependencies&gt;
+        &lt;dependency&gt;
+            &lt;groupId&gt;org.springframework.ai&lt;/groupId&gt;
+            &lt;artifactId&gt;spring-ai-bom&lt;/artifactId&gt;
+            &lt;version&gt;2.0.1&lt;/version&gt;
+            &lt;type&gt;pom&lt;/type&gt;
+            &lt;scope&gt;import&lt;/scope&gt;
+        &lt;/dependency&gt;
+    &lt;/dependencies&gt;
+&lt;/dependencyManagement&gt;
+
+&lt;dependencies&gt;
+    &lt;!-- Servlet 栈承载普通接口 --&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+        &lt;artifactId&gt;spring-boot-starter-web&lt;/artifactId&gt;
+    &lt;/dependency&gt;
+    &lt;!-- 流式(SSE)只支持 Reactive 栈，Servlet 应用也必须带上 --&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+        &lt;artifactId&gt;spring-boot-starter-webflux&lt;/artifactId&gt;
+    &lt;/dependency&gt;
+    &lt;!-- Spring AI 2.0.1 开箱 starter（BOM 管版本，无需写版本号） --&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;org.springframework.ai&lt;/groupId&gt;
+        &lt;artifactId&gt;spring-ai-starter-model-openai&lt;/artifactId&gt;
+    &lt;/dependency&gt;
+&lt;/dependencies&gt;</code></pre>
+
+<h3>3.2 构建ChatClient</h3>
+
+<pre><code>@Configuration
+public class AiConfig {
+
+    // Spring AI 2.0.1 开箱用法：由 ChatModel 构建 ChatClient
+    @Bean
+    public ChatClient chatClient(OpenAiChatModel chatModel) {
+        return ChatClient.builder(chatModel)
+                .defaultSystem("你是智能客服助手，回答保持简洁")
+                .build();
+    }
+}</code></pre>
+
+<h3>3.3 流式 Controller：返回 Flux + text/event-stream</h3>
+<p>关键只有两处：方法返回 <code>Flux&lt;String&gt;</code>，并在 <code>produces</code> 里声明 <code>text/event-stream</code>——Spring 会把 Flux 的每个元素写成一个 SSE 事件帧，响应保持打开直到流完成：</p>
+
+<pre><code>@RestController
+@RequestMapping("/ai")
+public class ChatStreamController {
+
+    private final ChatClient chatClient;
+
+    public ChatStreamController(ChatClient chatClient) {
+        this.chatClient = chatClient;
+    }
+
+    // SSE 流式接口：模型每吐一段就下发一段，非一次性返回
+    @GetMapping(value = "/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public Flux&lt;String&gt; chatStream(@RequestParam String message) {
+        return chatClient.prompt()
+                .user(message)
+                .stream()
+                .content();
+    }
+}</code></pre>
+
+<div class="tip">镜像断言：ChatClient 上调用 <code>stream()</code> 并不真正触发模型执行，它只是声明"走流式"；真正发起调用的是链尾的 <code>content()</code> / <code>chatResponse()</code> / <code>chatClientResponse()</code>（订阅时触发）。需要完整答案时用 <code>collectList().block()</code> 聚合再拼接。</div>
+
+<h3>3.4 验收验证：curl -N 看逐块增量</h3>
+<p><code>curl -N</code> 即 <code>--no-buffer</code>，禁用 curl 的输出缓冲，服务端下发什么就立刻打印什么——这是验证"逐块增量、非一次性返回"的最直接手段：</p>
+
+<pre><code>curl -N "http://localhost:8090/ai/chat/stream?message=我的订单什么时候发货"
+
+data:好的，
+
+data:您的订单
+
+data:预计明天
+
+data:发货。</code></pre>
+
+<p>观察标准：终端逐帧打印（帧间隔肉眼可见），而不是卡住几秒后一次性吐全文。每帧独立 <code>data:</code> 前缀即证明是流式 SSE，不是一次 HTTP 响应体。</p>
+
+<h2>四、Gateway 令牌桶限流实战</h2>
+
+<h3>4.1 令牌桶的工程细节</h3>
+<p>立项三问已带出 RequestRateLimiter 与令牌桶，这里展开机制：其 Redis 实现基于 Stripe 的工程方案，桶状态存在 Redis 里——网关多实例共享同一套配额，天然分布式；过滤器本身跑在响应式栈上，所以取键、判定全程非阻塞。三个参数（官方文档实证的配置键，均以过滤器参数形式写在路由上）：</p>
+<ul>
+<li><code>redis-rate-limiter.replenishRate</code>：每秒允许的稳定请求数，也是令牌的补充速率；</li>
+<li><code>redis-rate-limiter.burstCapacity</code>：桶容量，即单秒最多允许的请求数，设 0 则拒绝一切请求；</li>
+<li><code>redis-rate-limiter.requestedTokens</code>：每个请求消耗的令牌数，默认 1。</li>
+</ul>
+<p>补充速率等于桶容量时是恒定速率；桶容量大于补充速率时允许突发，但连续两次突发之间必须留出按补充速率回填的时间，否则连着突发就会撞上 429。</p>
+
+<h3>4.2 网关依赖与路由配置</h3>
+
+<pre><code>&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.cloud&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-cloud-starter-gateway-server-webflux&lt;/artifactId&gt;
+&lt;/dependency&gt;
+&lt;!-- Redis 令牌桶的桶状态存取，官方要求 reactive 版 --&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-data-redis-reactive&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+
+<p>限流维度由 <strong>KeyResolver</strong> 决定（限流的"取键"策略接口——类比 MyBatis 分片插件里你决定按哪个字段做分片键：接口方法 <code>Mono&lt;String&gt; resolve(ServerWebExchange exchange)</code> 返回什么字符串，Redis 令牌桶就以什么字符串分桶，返回 userId 就是按用户限流）。参数 ServerWebExchange 是 WebFlux 版的"请求 + 响应"上下文，类比 Servlet 里 HttpServletRequest 与 HttpServletResponse 的合体：</p>
+
+<pre><code>@Configuration
+public class RateLimitConfig {
+
+    // 用户维度限流：从请求头取 X-User-Id；取不到落 anonymous 兜底
+    @Bean
+    public KeyResolver userKeyResolver() {
+        return exchange -&gt; Mono.justOrEmpty(
+                        exchange.getRequest().getHeaders().getFirst("X-User-Id"))
+                .defaultIfEmpty("anonymous");
+    }
+}</code></pre>
+
+<p>路由里用 SpEL（Spring 表达式语言，类比 <code>@Value("#{...}")</code> 注入 bean 的那套表达式——<code>#{@userKeyResolver}</code> 就是按名字从容器取 bean）引用它。注意 RequestRateLimiter 不支持 shortcut 简写，必须用 name + args 的完整写法：</p>
+
+<pre><code>spring:
+  application:
+    name: ai-gateway
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: ai-chat-route
+              uri: http://127.0.0.1:8090
+              predicates:
+                - Path=/ai/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@userKeyResolver}"
+                    redis-rate-limiter.replenishRate: 10
+                    redis-rate-limiter.burstCapacity: 20
+                    redis-rate-limiter.requestedTokens: 1</code></pre>
+
+<div class="tip">官方默认 deny-empty-key 为 true：KeyResolver 取不到键时直接拒绝请求。上面的 <code>defaultIfEmpty("anonymous")</code> 是兜底策略；也可显式配置 <code>spring.cloud.gateway.filter.request-rate-limiter.deny-empty-key=false</code> 与 <code>empty-key-status-code</code> 调整行为。默认实现 PrincipalNameKeyResolver 取的是认证主体名，网关侧没接认证时拿不到，所以 AI 场景通常自定一个从请求头或 JWT（无状态登录令牌，类比不存服务端的 Session ID）取 userId 的 KeyResolver。</div>
+
+<h3>4.3 replenishRate / burstCapacity 调参表</h3>
+<p>调参口诀：<strong>桶容量定突发上限，补充速率定长期平均</strong>。按接口成本与用户行为组合调参，完成验收要求的一次调参演练：</p>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>replenishRate</th><th>burstCapacity</th><th>requestedTokens</th><th>行为</th><th>适用场景</th></tr></thead>
+<tbody>
+<tr><td>10</td><td>20</td><td>1</td><td>稳态 10 次/秒，允许 20 突发，下一秒只回填 10 个</td><td>常规 AI 问答：平均流量有限、容忍短促突发</td></tr>
+<tr><td>10</td><td>10</td><td>1</td><td>恒定 10 次/秒，无突发余量</td><td>成本敏感：LLM 按 token 计费，不允许超发</td></tr>
+<tr><td>1</td><td>1</td><td>1</td><td>恒定 1 次/秒</td><td>重度过载保护 / 灰度发布期</td></tr>
+<tr><td>1</td><td>60</td><td>60</td><td>等效 1 次/分钟</td><td>高成本接口（长文档摘要）的分钟级限频</td></tr>
+<tr><td>任意</td><td>0</td><td>1</td><td>拒绝全部请求</td><td>紧急熔断开关</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>4.4 验收验证：突发超限返回 429</h3>
+<p>配置 10/20 后，用 <code>X-User-Id: userA</code> 连发 25 个请求——前 20 个消耗存量令牌得到 200，之后令牌耗尽出现 429：</p>
+
+<pre><code>for i in $(seq 1 25); do
+  curl -s -o /dev/null -w "%{http_code} " \
+    -H "X-User-Id: userA" \
+    "http://localhost:8080/ai/chat/stream?message=hi"
+done
+echo
+
+# 期望输出：20 个 200 后开始 429
+# 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 429 429 429 429 429</code></pre>
+
+<p>再换 <code>X-User-Id: userB</code> 重发——userB 照样拿到 200，证明限流是按用户分桶隔离的，userA 的超额不影响 userB。这就是"分布式 + 用户维度"两个关键词的实证。</p>
+
+<h2>五、口述自测要点</h2>
+
+<h3>5.1 令牌桶 vs 漏桶</h3>
+<p>漏桶（类比：以恒定速率往外滴水的水桶——来水快慢无所谓，出口永远恒速，超量直接溢出丢弃）与令牌桶是限流两大经典算法，差异在"对突发流量的态度"：</p>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>维度</th><th>令牌桶</th><th>漏桶</th></tr></thead>
+<tbody>
+<tr><td>限流对象</td><td>限制平均速率 + 允许突发上限</td><td>整形为严格恒速输出</td></tr>
+<tr><td>突发流量</td><td>靠桶内存量令牌一次消化</td><td>不允许，超量只能排队或丢弃</td></tr>
+<tr><td>闲置累积</td><td>空闲期令牌累积，忙时可用</td><td>无累积概念</td></tr>
+<tr><td>典型实现</td><td>Gateway Redis RateLimiter、Guava RateLimiter</td><td>Nginx、消息队列削峰填谷</td></tr>
+<tr><td>AI 接口适配</td><td>好：单用户偶发多条追问可消化</td><td>差：客服追问天然有突发</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>口述一句话版本："令牌桶限制的是平均速率、放行的是桶容量内的突发；漏桶把输出整形为恒定速率，突发只能排队。AI 客服的用户行为是' bursts of messages'（连发几条追问），令牌桶体验更好。"</p>
+
+<h3>5.2 AI 接口为什么按用户维度而非纯 QPS 限流</h3>
+<ul>
+<li><strong>公平性</strong>：全局 QPS 限流下，一个脚本刷接口的用户会吃光全局配额，正常用户跟着 429——惩罚被扩散到所有人；按用户分桶则各刷各的桶。</li>
+<li><strong>成本归属</strong>：LLM 调用按 token 真金白银计费，限流本质是成本控制手段，配额天然属于"每个账号"，而非整个系统。</li>
+<li><strong>差异化配额</strong>：免费用户 10 次/秒、付费用户 50 次/秒，同一套 RequestRateLimiter 换个 KeyResolver 取值或按用户档位查表即可实现。</li>
+<li><strong>突发特征</strong>：单用户的追问突发不该影响他人；令牌桶 + 用户维度正好把"突发"隔离在用户自己的桶里。</li>
+</ul>
+<p>注意边界：用户维度不排斥全局限流，生产上常见"用户维度限流 + 全局兜底限流"双层叠加，前者保公平、后者保后端与模型供应商配额不被击穿。</p>
+
+<h3>5.3 三连自测</h3>
+<ol>
+<li>SSE 和 WebSocket 怎么选？——单问多答选 SSE（HTTP 通用、自动重连、成本低）；需要双向才上 WebSocket。</li>
+<li>replenishRate=10、burstCapacity=20，用户连发 40 条会发生什么？——前 20 条吃存量令牌放行，之后每秒只有 10 个新令牌，多余请求 429；停顿两秒桶又回填。</li>
+<li>为什么限流过滤器放网关而不是写在业务服务里？——统一入口统一治理：鉴权、限流、路由在网关一处配置，业务服务不重复造轮子，且网关的 Redis 桶对多实例天然共享。</li>
+</ol>
+
+<h2>六、呼应验收标准与面试题</h2>
+
+<h3>6.1 验收标准对照</h3>
+<ul>
+<li>✅ SSE 流式接口：3.3 的 Controller + 3.4 的 <code>curl -N</code> 逐块增量输出（非一次性返回）。</li>
+<li>✅ 网关令牌桶限流生效：4.2 配置 + 4.4 突发超限返回 429，并完成一次 10/20 → 10/10（或按调参表任选）的 replenishRate/burstCapacity 调参。</li>
+<li>✅ 口述要点：5.1 令牌桶 vs 漏桶差异、5.2 AI 接口按用户维度限流的理由。</li>
+</ul>
+
+<h3>6.2 面试题呼应</h3>
+<p><strong>AI 应用后端微服务治理与 Nacos 深挖（第二梯队）——网关统一鉴权与流控</strong>：答题主线是"治理能力下沉到网关统一做"——鉴权（GlobalFilter 即网关级全局过滤器，类比 Servlet 的 OncePerRequestFilter——校验 JWT 后把 userId 放进请求头，正好喂给本篇的 KeyResolver）、流控（RequestRateLimiter + Redis 令牌桶）、路由（服务名经 Nacos 服务发现解析）。能顺手说出 deny-empty-key、throwOnLimit 等配置细节即是加分项。</p>
+<p><strong>成本延迟优化（第二梯队）</strong>：流式输出把用户感知延迟从"全文生成完"压到"首 token 时间"（TTFT）；限流把失控成本挡在网关层——两者一个优化延迟体验、一个优化成本上限，合起来就是"高并发限流（令牌桶）+ 流式输出"的 Java 工程师差异化标签。</p>
+
+<div class="tip">参考项目对齐：路线图推荐的 rag-knowledge-system 是"SSE 流式 + bucket4j 限流"的工程参照（bucket4j 是 Java 侧另一主流令牌桶库，Gateway 4.3 也内置了 bucket4j RateLimiter 适配，Redis 方案适合多网关实例共享配额的场景）；ai-code-helper 是 LangChain4j + SSE 流式对话的参照。两条路线的流式套路一致：Controller 返回 Flux + text/event-stream。</div>
+
+<h2>教程来源</h2>
+<ol class="src">
+<li>Chat Client API :: Spring AI Reference（官方文档，对齐 2.0.1）: https://docs.spring.io/spring-ai/reference/api/chatclient.html</li>
+<li>RequestRateLimiter GatewayFilter Factory :: Spring Cloud Gateway（官方文档，对齐 4.3.5）: https://docs.spring.io/spring-cloud-gateway/reference/spring-cloud-gateway-server-webflux/gatewayfilter-factories/requestratelimiter-factory.html</li>
+<li>How to Include Spring Cloud Gateway :: Spring Cloud Gateway（官方 starter 说明，对齐 4.3.x）: https://docs.spring.io/spring-cloud-gateway/reference/spring-cloud-gateway-server-webflux/starter.html</li>
+<li>API Rate Limiting with Spring Cloud Gateway :: Spring 官方博客: https://spring.io/blog/2021/04/05/api-rate-limiting-with-spring-cloud-gateway/</li>
+<li>Server-Sent Events in Spring :: Baeldung: https://www.baeldung.com/spring-server-sent-events</li>
+<li>Rate Limiting With Client IP in Spring Cloud Gateway :: Baeldung: https://www.baeldung.com/spring-cloud-gateway-rate-limit-by-client-ip</li>
+<li>Spring AI Streaming Responses with Server-Sent Events :: HowToDoInJava: https://howtodoinjava.com/spring-ai/spring-ai-streaming-sse/</li>
+<li>Server-Sent Events :: MDN Web Docs: https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events</li>
+<li>Spring WebFlux 之 SSE 服务器发送事件 :: 腾讯云开发者社区: https://cloud.tencent.cn/developer/article/2461821</li>
+<li>路线图推荐项目 · rag-knowledge-system（SSE 流式 + bucket4j 限流工程参照，Spring AI 官方示例仓库）: https://github.com/spring-projects/spring-ai</li>
+<li>路线图推荐项目 · ai-code-helper（LangChain4j + SSE 流式对话参照）: https://github.com/liyupi/ai-code-helper</li>
+</ol>
+
+<h2>📝 术语表</h2>
+<p>本篇首次出现并解释过的非白名单术语汇总（SSE、Gateway 之外的 Spring AI/Redis 等已掌握术语不在此列）：</p>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>术语</th><th>一句话解释</th></tr></thead>
+<tbody>
+<tr><td>WebFlux</td><td>Spring 的响应式 Web 框架：少量线程 + 事件循环承载海量连接，等待下游时不阻塞线程</td></tr>
+<tr><td>Reactor</td><td>Spring 生态的响应式编程库，Flux / Mono 的出处</td></tr>
+<tr><td>Flux</td><td>0..N 个元素的异步"推"式数据流，类比 Java 8 Stream 的拉模型——订阅后生产者每产出一段实时推送</td></tr>
+<tr><td>Mono</td><td>0..1 个元素的 Flux，单个结果用</td></tr>
+<tr><td>背压（Backpressure）</td><td>消费者把"我一次最多消化 n 个"的信号回传给生产者使其降速，防止内存被未处理数据撑爆</td></tr>
+<tr><td>WebSocket</td><td>HTTP 握手后升级为全双工 TCP 长连接的协议，双方任意时刻可互发消息</td></tr>
+<tr><td>Gateway 网关</td><td>Spring Cloud Gateway：Nginx 反向代理 + 可编程过滤器的合体，统一入口做鉴权/限流/路由（待观察组，仍需解释）</td></tr>
+<tr><td>令牌桶</td><td>Redis 里按固定速率补充令牌的计数器，请求先取令牌再放行，突发靠存量令牌消化</td></tr>
+<tr><td>漏桶</td><td>以恒定速率出水的水桶：出口永远恒速，突发只能排队或丢弃</td></tr>
+<tr><td>RequestRateLimiter</td><td>Gateway 开箱限流过滤器，取不到令牌默认返回 429，配在路由上即生效</td></tr>
+<tr><td>Redis RateLimiter</td><td>RequestRateLimiter 的 Redis 实现（基于 Stripe 方案），桶状态存 Redis 多实例共享</td></tr>
+<tr><td>KeyResolver</td><td>限流维度的取键策略接口，返回什么字符串就以什么分桶（返回 userId 即按用户限流）</td></tr>
+<tr><td>ServerWebExchange</td><td>WebFlux 版"请求 + 响应"上下文，类比 Servlet 的 HttpServletRequest + HttpServletResponse 合体</td></tr>
+<tr><td>SpEL</td><td>Spring 表达式语言，#{@beanName} 按名字从容器取 bean</td></tr>
+<tr><td>429 状态码</td><td>HTTP 标准"Too Many Requests"，客户端应据此退避重试</td></tr>
+<tr><td>EventSource</td><td>浏览器内置的 SSE 消费端 API，自带断线自动重连</td></tr>
+<tr><td>WebClient</td><td>WebFlux 的响应式 HTTP 客户端，类比 RestTemplate 的非阻塞版</td></tr>
+<tr><td>JWT</td><td>无状态登录令牌，类比不存服务端的 Session ID</td></tr>
+<tr><td>GlobalFilter</td><td>网关级全局过滤器，对所有路由生效，类比 Servlet 的 OncePerRequestFilter</td></tr>
+<tr><td>bucket4j</td><td>Java 侧另一主流令牌桶库，Gateway 4.3 亦内置其 RateLimiter 适配</td></tr>
+<tr><td>TTFT</td><td>Time To First Token，从请求发出到收到首 token 的耗时，流式输出优化的核心感知指标</td></tr>
+</tbody>
+</table>
+</div>
+
+<footer>Phase 2 · 专属融合教程 · 2026-12-03 生成 · 工程化补齐贯穿线</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>项目1 微服务化改造实战：Spring Cloud Gateway 统一路由 RAG 服务 + CircuitBreaker 熔断降级接入（项目1 微服务化第二步，Phase2 工程化补齐）</title>
+<style>
+:root {
+  --bg: #fafaf7;
+  --bg2: #f3f1ea;
+  --ink: #1a1a1a;
+  --muted: #6b6b6b;
+  --accent: #b8860b;
+  --accent2: #2c3e50;
+  --rule: #e0ddd3;
+  --code-bg: #1c2128;
+  --code-ink: #e6edf3;
+}
+* { box-sizing: border-box; }
+body {
+  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.7;
+  margin: 0;
+  padding: 0;
+}
+.container { max-width: 880px; margin: 0 auto; padding: 48px 32px 80px; }
+.hero { border-left: 4px solid var(--accent); padding: 8px 0 8px 20px; margin-bottom: 40px; }
+.hero .phase { color: var(--accent); font-weight: 600; font-size: 0.9rem; letter-spacing: 0.05em; text-transform: uppercase; }
+.hero h1 { font-size: 1.85rem; margin: 8px 0 12px; line-height: 1.3; }
+.hero .meta { color: var(--muted); font-size: 0.92rem; }
+.hero .meta strong { color: var(--ink); }
+h2 { font-size: 1.3rem; margin-top: 44px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
+h3 { font-size: 1.08rem; margin-top: 28px; color: var(--accent2); }
+p { margin: 12px 0; }
+ul, ol { padding-left: 24px; }
+li { margin: 6px 0; }
+code {
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  background: var(--bg2);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+pre {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  padding: 18px 20px;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 16px 0;
+}
+pre code {
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  white-space: pre;
+  display: block;
+}
+table { border-collapse: collapse; margin: 16px 0; font-size: 0.92rem; width: 100%; }
+th, td { border: 1px solid var(--rule); padding: 10px 12px; text-align: left; white-space: nowrap; }
+th { background: var(--bg2); font-weight: 600; }
+.table-wrap { overflow-x: auto; margin: 16px 0; -webkit-overflow-scrolling: touch; }
+.table-wrap table { margin: 0; min-width: max-content; }
+.tip { background: var(--bg2); border-left: 3px solid var(--accent); padding: 12px 16px; border-radius: 0 6px 6px 0; margin: 16px 0; font-size: 0.94rem; }
+.src li { margin: 8px 0; font-size: 0.9rem; }
+.src a { color: var(--accent2); word-break: break-all; }
+footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="hero">
+  <div class="phase">Phase 2 · 工程化补齐</div>
+  <h1>项目1 微服务化改造实战：Spring Cloud Gateway 统一路由 RAG 服务 + CircuitBreaker 熔断降级接入（项目1 微服务化第二步，Phase2 工程化补齐）</h1>
+  <div class="meta">总预估时长：<strong>55 min</strong>（Gateway 统一路由 20 min / 熔断降级接入 25 min / 口述自测 10 min）</div>
+</div>
+
+<h2>一、立项三问（动手前必读）</h2>
+<p>本篇是<strong>框架能力类教程</strong>，按仓库"开箱优先"规范，先回答立项三问：</p>
+<ul>
+  <li><strong>当前版本有什么</strong>：Spring Cloud Gateway 4.3.x（最新 GA 4.3.5，Maven Central 实证）开箱 CircuitBreaker GatewayFilter Factory 与 fallbackUri，Resilience4J 支持阻塞与响应式。</li>
+  <li><strong>更高 GA 版本有什么</strong>：4.3.5 即当前最新 GA release，无更高 GA 系列（M 里程碑不算）。</li>
+  <li><strong>为什么不用更高版本</strong>：不适用，按项目 Spring Boot 3.x + Spring Cloud BOM 锁定版本对齐即可，Gateway/CircuitBreaker 能力在 4.3.x 已开箱齐备。</li>
+</ul>
+<p>三问里的三个主角先认个脸：<strong>CircuitBreaker 熔断器</strong>（类比家里的空气开关：连续跳闸后不再反复合闸试错，冷却后试探性合闸——服务连续报错时先快速失败保护下游，冷却一会儿再试探恢复，详见第四章）；<strong>fallbackUri</strong>（熔断/超时触发时把请求 forward: 转发到降级接口的过滤器参数；降级 fallback 即"不把错误抛给用户、改走兜底逻辑"，类比 try/catch 里真正干活的 catch 分支）；<strong>Resilience4J</strong>（Spring Cloud CircuitBreaker 的官方默认熔断实现库，支持阻塞与响应式应用）。</p>
+<p>注：GA（General Availability）指正式发布版，区别于 M（Milestone）里程碑预览版；BOM 是 Maven 的物料清单机制（用 dependencyManagement 统一锁定一组框架的版本号，第三章 3.2 直接复用）。</p>
+<div class="tip">自研声明：本篇零自研，三问点到的能力全部官方开箱（已对照本地镜像 <code>docs/springcloud-official/</code> 的 spring-cloud-gateway 与 spring-cloud-circuitbreaker 及官网 4.3.x 文档核验），无需引入任何第三方容错轮子。</div>
+
+<h2>二、Gateway 统一路由原理（路由断言 / 过滤器 / lb:// 负载均衡路由）</h2>
+<p>标题里的三个词先用人话落一遍：<strong>路由断言</strong>（Route Predicate，Gateway 判断请求是否命中某条路由的布尔条件，类比 Java 8 的 <code>Predicate</code> 接口——<code>Path=/api/rag/**</code> 就是 <code>test()</code> 返回"路径以 /api/rag/ 开头"为真才命中）；<strong>过滤器</strong>（GatewayFilter，请求命中后在转发前后被加工的钩子，类比 Servlet Filter / 拦截器链）；<strong>lb:// 负载均衡路由</strong>（目标地址按"服务名"而不是死 IP 写，转发时按实时实例名单挑一个节点，类比更实时的 DNS 轮询）。下面逐个展开。</p>
+
+<h3>2.1 Gateway 网关与它的地基概念</h3>
+<p><strong>Gateway 网关</strong>（微服务架构的统一入口，类比"公司前台总机 + 你熟悉的 Nginx 反向代理"：外部请求不再直拨各个分机（各服务端口），而是先到总机，由它查"分机表"转接；鉴权、限流（挡量：单位时间超配额直接拒绝，类比 Redis <code>INCR + EXPIRE</code> 计数）、熔断这类横切逻辑也集中在前台这一层做，各分机只管业务）。</p>
+<p>它站在一群<strong>微服务</strong>（把单体应用按业务拆成一组可独立部署、独立扩缩容的小服务，类比把一个上千行的巨型类按职责拆成多个 Bean 相互协作，只是协作方式从方法调用变成了 HTTP 调用）前面。本篇技术栈取自 <strong>Spring Cloud</strong>（Spring Boot 之上的微服务全家桶：Boot 解决"单个应用怎么起"，Cloud 解决"一群应用怎么组网协作"——服务发现、网关路由、熔断限流都是它的子项目）。<strong>注册中心 / 服务发现</strong>（服务上线时把"服务名 → IP:端口"登记进注册中心，调用方按服务名查询实时地址，类比 DNS 的解析表）：本篇用的是 <strong>Nacos</strong>（阿里开源的注册中心 + 配置中心，微服务篇已部署的那个"服务花名册"，控制台在 <code>http://localhost:8848/nacos</code>）。另外 Gateway 跑在 <strong>WebFlux/Mono</strong> 响应式栈上（少量线程扛大量并发，接口返回 <code>Mono&lt;T&gt;</code>——0..1 个元素的异步流，类比 <code>CompletableFuture</code> 的响应式版），这决定了第四章熔断 starter 要选 reactor 版本。</p>
+
+<h3>2.2 一条路由 = 断言 + 目标 + 过滤器链</h3>
+<p>Spring Cloud Gateway 的核心模型是一条条<strong>路由（Route）</strong>，类比你熟悉的 Spring MVC <code>@RequestMapping</code> 映射表：每条路由声明"什么样的请求 → 转给谁 → 路上做什么加工"，由"断言 + 目标 uri + 过滤器链"三部分组成。官方镜像目录 <code>docs/springcloud-official/spring-cloud-gateway/reference/index.md</code> 可见两大工厂章：Route Predicate Factories（Path、Method、Header 等十几种现成断言工厂）与 GatewayFilter Factories（StripPrefix 剥路径、AddRequestHeader 加头、RequestRateLimiter 限流、CircuitBreaker 熔断等），全部开箱。<code>lb://</code> 背后真正"挑实例"的组件是 <strong>Spring Cloud LoadBalancer</strong>（Spring Cloud 官方客户端负载均衡器，替代已停更的 Ribbon——Netflix 老一代客户端负载均衡器，进入维护模式后由 LoadBalancer 顶替）。</p>
+<p>改造后的项目1 架构：微服务化第一步已把检索与问答拆成独立服务 <code>rag-service</code> 并注册进 Nacos；本篇第二步让所有流量统一走 Gateway 入口。前端只认网关一个地址，<code>rag-service</code> 后面再怎么拆分、扩容、换端口，前端完全无感知——这正是网关的价值。</p>
+<pre><code>浏览器 / 前端应用
+     │  http://gateway:8080/api/rag/chat   （只认网关一个地址）
+     ▼
+┌───────────────────────────────────────┐
+│ api-gateway : 8080                    │
+│ ① 路由断言 Path=/api/rag/** 命中      │
+│ ② RequestRateLimiter 限流（已学）     │
+│ ③ CircuitBreaker 熔断（本篇新增）     │
+│ ④ lb://rag-service 负载均衡挑实例     │
+└───────────────┬───────────────────────┘
+                │ 查 Nacos 实例列表，挑一个节点转发
+                ▼
+┌───────────────────────────────────────┐
+│ rag-service : 8081 / 8082             │
+│ 检索 + LLM 问答（项目1 拆出的服务）    │
+└───────────────────────────────────────┘
+                ▲ 服务启动时把 服务名+端口 登记进来
+┌───────────────────────────────────────┐
+│ Nacos 注册中心 : 8848                 │
+└───────────────────────────────────────┘</code></pre>
+<div class="tip">官方镜像目录还有一章 DiscoveryClient Route Definition Locator（注册中心自动建路由）：省配置但粒度不可控，本篇手写路由，便于精确挂熔断过滤器。</div>
+
+<h2>三、Gateway 统一路由 RAG 服务实战（Nacos 注册 + lb:// 路由 + curl 验证完整请求链）</h2>
+<p>本节约 20 min。三步走：rag-service 注册进 Nacos → api-gateway 建模块写统一路由 → curl 验证完整请求链。</p>
+
+<h3>3.1 第 1 步：rag-service 注册进 Nacos（改配置，代码零改动）</h3>
+<p>项目1 拆出的 <code>rag-service</code> 是普通 Spring Boot 应用，加一个 Nacos 发现 starter + 两行配置即可上花名册：</p>
+<pre><code>spring:
+  application:
+    name: rag-service            # 注册中心里的服务名，lb:// 后面跟的就是它
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848</code></pre>
+<p>依赖补一个 <code>spring-cloud-starter-alibaba-nacos-discovery</code>。启动后打开 Nacos 控制台"服务列表"，能看到 <code>rag-service</code> 与其实例（IP:端口）即注册成功。</p>
+
+<h3>3.2 第 2 步：api-gateway 网关模块（依赖 + 统一路由配置）</h3>
+<p>新建 <code>api-gateway</code> 模块，版本全部随 Spring Cloud BOM（第一章注：Maven 物料清单统一锁版本）锁定、对齐 4.3.x 基线，pom 不单独写版本号：</p>
+<pre><code>&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.cloud&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-cloud-starter-gateway&lt;/artifactId&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;com.alibaba.cloud&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-cloud-starter-alibaba-nacos-discovery&lt;/artifactId&gt;
+&lt;/dependency&gt;
+&lt;!-- lb:// 背后挑实例的组件，gateway 场景下必须显式引入 --&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.cloud&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-cloud-starter-loadbalancer&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+<p>统一路由配置（4.3.x 起路由配置挂在 <code>spring.cloud.gateway.server.webflux</code> 路径下）：</p>
+<pre><code>spring:
+  application:
+    name: api-gateway
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: rag-service-route        # 路由唯一标识，类比 Bean 的 id
+              uri: lb://rag-service        # 负载均衡路由：按服务名去 Nacos 找实例
+              predicates:
+                - Path=/api/rag/**         # 路由断言：路径以 /api/rag/ 开头才命中
+              filters:
+                - StripPrefix=1            # 过滤器：转发前剥掉第一段 /api，下游收到 /rag/chat</code></pre>
+
+<h3>3.3 第 3 步：curl 验证完整请求链</h3>
+<pre><code># 1. 起两个 rag-service 实例（验证负载均衡）
+java -jar rag-service.jar --server.port=8081
+java -jar rag-service.jar --server.port=8082
+# 2. 起网关，统一入口 8080
+java -jar api-gateway.jar
+# 3. 打网关（不是直接打服务端口），验证完整请求链
+curl -s http://localhost:8080/api/rag/chat -H 'Content-Type: application/json' \
+     -d '{"question":"项目1 的检索链路是什么"}'
+# 4. 多刷几次，观察 8081/8082 两个实例的日志轮流承接请求 → LoadBalancer 负载均衡生效</code></pre>
+<div class="tip">完整请求链拆解：请求打到 8080 → 断言 <code>Path=/api/rag/**</code> 命中 → 过滤器链依次执行（StripPrefix 改写路径）→ LoadBalancer 从 Nacos 取 <code>rag-service</code> 实例列表挑一个 → 转发 <code>/rag/chat</code> → 响应原路返回。验收标准第 1 条"能跑通 Gateway 路由到 RAG 服务的完整请求链"到这里已经闭环。</div>
+
+<h2>四、CircuitBreaker 熔断降级实战（Resilience4J 参数 + fallbackUri 降级）</h2>
+<p>本节约 25 min。检索、LLM 调用都是典型慢调用：LLM 服务一旦卡死，线程池被拖满，整条服务链跟着瘫——这正是第一章认过脸的空气开关（CircuitBreaker 熔断器）要解的问题。Spring Cloud CircuitBreaker 是统一抽象，Resilience4J 是它的官方默认开箱实现（除熔断外还带舱壁隔离（Bulkhead，类比 MySQL 连接池按业务分池，防止一个业务占满全部连接拖垮整库）等容错组件）。</p>
+
+<h3>4.1 依赖：网关必须选 reactor 版 starter</h3>
+<p>Gateway 是 WebFlux 响应式栈，官方文档明确：熔断 starter 要用 <code>spring-cloud-starter-circuitbreaker-reactor-resilience4j</code>（非响应式应用才用 <code>spring-cloud-starter-circuitbreaker-resilience4j</code>）：</p>
+<pre><code>&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.cloud&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-cloud-starter-circuitbreaker-reactor-resilience4j&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+
+<h3>4.2 路由挂 CircuitBreaker 过滤器（yaml 与 Java DSL 等价）</h3>
+<p>在 3.2 的路由上追加 CircuitBreaker 过滤器：</p>
+<pre><code>spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: rag-service-route
+              uri: lb://rag-service
+              predicates:
+                - Path=/api/rag/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: ragCB                         # 熔断器实例名，与 4.3 的 resilience4j.instances 对应
+                    fallbackUri: forward:/fallback/rag  # 熔断/超时触发时转发到网关内部降级接口（只支持 forward: 协议）
+                    statusCodes:                        # 下游返回这些状态码也算失败，计入熔断统计
+                      - 500
+                      - "NOT_FOUND"
+                - StripPrefix=1</code></pre>
+<p>等价的 Java DSL 写法（两种二选一，yaml 改起来不用重新编译，团队配置更友好）：</p>
+<pre><code>@Bean
+public RouteLocator ragRoutes(RouteLocatorBuilder builder) {
+    return builder.routes()
+        .route("rag-service-route", r -&gt; r.path("/api/rag/**")
+            .filters(f -&gt; f.circuitBreaker(c -&gt; c.name("ragCB")
+                    .fallbackUri("forward:/fallback/rag")
+                    .addStatusCode("INTERNAL_SERVER_ERROR"))
+                .stripPrefix(1))
+            .uri("lb://rag-service"))
+        .build();
+}</code></pre>
+
+<h3>4.3 Resilience4J 熔断参数（滑动窗口 / 失败率 / 慢调用 / 半开）</h3>
+<p>熔断器怎么判断"该跳闸了"？靠<strong>滑动窗口计数</strong>（熔断器统计成败的方式：只看"最近 N 次调用"的占比，类比 MySQL 慢日志只统计最近一段时间的慢查询，而不是开机以来的全量历史）。跳闸信号有两类：<strong>失败率阈值</strong>（窗口内真报错的调用占比达到它就跳闸，类比及格线跌破就挂科）；<strong>慢调用比例</strong>（没报错但超时的慢请求占比——LLM 卡死时往往没报错、只是慢，就靠它兜住）。所有参数最终服务于熔断器的三态转换（CLOSED→OPEN→HALF_OPEN，第六章口述），其中 OPEN 冷却后转<strong>半开状态</strong>（HALF_OPEN，试探性放行少量调用，类比空气开关冷却后试合闸）。另一个配套组件是 <strong>TimeLimiter</strong>（Resilience4J 的超时限制器：单次调用超过 timeoutDuration 即判失败并触发降级，类比 <code>Future.get(timeout)</code> 不干等到超时抛异常）。核心参数与默认值如下（摘自 Resilience4J 官方文档，默认值以官方文档为准）：</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>参数</th><th>默认值</th><th>含义</th><th>类比</th></tr></thead>
+  <tbody>
+    <tr><td>slidingWindowType</td><td>COUNT_BASED</td><td>滑动窗口类型：按最近 N 次调用统计（可选 TIME_BASED 按最近 N 秒）</td><td>统计口径选"笔数"还是"时长"</td></tr>
+    <tr><td>slidingWindowSize</td><td>100</td><td>窗口大小（次数或秒数，随窗口类型）</td><td>统计样本量</td></tr>
+    <tr><td>minimumNumberOfCalls</td><td>100</td><td>计算失败率前需要的最少调用数，不足则不跳闸（防 1 次失败误跳闸）</td><td>样本量不足不轻易下结论</td></tr>
+    <tr><td>failureRateThreshold</td><td>50</td><td>失败率阈值（百分比），达到即 CLOSED 转 OPEN</td><td>及格线</td></tr>
+    <tr><td>slowCallRateThreshold</td><td>100</td><td>慢调用比例阈值（百分比），达到也跳闸（默认全慢才跳）</td><td>慢性故障也要触发保护</td></tr>
+    <tr><td>slowCallDurationThreshold</td><td>60000ms</td><td>超过该时长算"慢调用"</td><td>类比慢查询阈值 long_query_time</td></tr>
+    <tr><td>waitDurationInOpenState</td><td>60000ms</td><td>OPEN 冷却时长，过后转 HALF_OPEN</td><td>空气开关跳闸后等一会儿再合闸</td></tr>
+    <tr><td>permittedNumberOfCallsInHalfOpenState</td><td>10</td><td>半开状态放行的试探调用数</td><td>试探性合闸的试电次数</td></tr>
+    <tr><td>recordExceptions</td><td>空</td><td>哪些异常计入失败（默认所有异常都算失败）</td><td>自定义"什么算失败"</td></tr>
+  </tbody>
+</table>
+</div>
+<p>针对 RAG 链路做定制（演示环境把窗口调小、超时收紧，便于肉眼看到三态转换；LLM 调用慢，超时上限压到 3s）：</p>
+<pre><code>resilience4j:
+  circuitbreaker:
+    configs:
+      default:                                # 全局默认配置
+        slidingWindowType: COUNT_BASED        # 按最近 N 次调用统计
+        slidingWindowSize: 10                 # 演示窗口调小：统计最近 10 次
+        minimumNumberOfCalls: 5               # 至少凑满 5 次才开始算失败率
+        failureRateThreshold: 50              # 失败率 50% 即跳闸
+        slowCallRateThreshold: 50             # 慢调用占比 50% 也跳闸
+        slowCallDurationThreshold: 3s         # 超过 3 秒算慢调用
+        waitDurationInOpenState: 10s          # OPEN 冷却 10 秒后转半开试探
+        permittedNumberOfCallsInHalfOpenState: 3   # 半开放行 3 次试探
+    instances:
+      ragCB:                                  # 与路由 filter 里 name: ragCB 对应
+        baseConfig: default
+  timelimiter:
+    configs:
+      default:
+        timeoutDuration: 3s                   # 单次调用超时上限（TimeLimiter），超时即判失败并触发降级
+        cancelRunningFuture: true</code></pre>
+<div class="tip">官方文档明确：属性配置的优先级<strong>高于</strong> Java Customizer 代码配置；同一实例名（ragCB）优先套 <code>instances</code>，没有再套 <code>configs.default</code>。排障时先看属性文件再看代码。</div>
+
+<h3>4.4 fallbackUri 降级接口</h3>
+<p>降级兜底的落点是网关内部的一个降级 Controller：fallbackUri 把熔断/超时的请求 forward 过来。官方文档还提供一个 exchange 属性 <code>ServerWebExchangeUtils.CIRCUITBREAKER_EXECUTION_EXCEPTION_ATTR</code>，里面装着导致降级的原始异常，可据此区分降级原因——其中 <code>CallNotPermittedException</code>（熔断器 OPEN、或半开试探名额用完时拒绝调用抛出的异常，是"快速失败"的信号）最常用：</p>
+<pre><code>import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import org.springframework.cloud.gateway.support.ServerWebExchangeUtils;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ServerWebExchange;
+import reactor.core.publisher.Mono;
+
+import java.util.Map;
+import java.util.concurrent.TimeoutException;
+
+@RestController
+public class RagFallbackController {
+
+    @GetMapping("/fallback/rag")
+    public Mono&lt;Map&lt;String, Object&gt;&gt; ragFallback(ServerWebExchange exchange) {
+        // 熔断/超时触发降级时，Gateway 把导致降级的原始异常放进 exchange 属性（官方文档约定）
+        Throwable cause = exchange.getAttribute(
+                ServerWebExchangeUtils.CIRCUITBREAKER_EXECUTION_EXCEPTION_ATTR);
+        String reason;
+        if (cause instanceof TimeoutException) {
+            reason = "LLM 调用超时（TimeLimiter 3s 到点）";            // 故意卡死的 LLM 演示走这里
+        } else if (cause instanceof CallNotPermittedException) {
+            reason = "熔断器已打开，请求被快速拒绝";                    // OPEN 状态不再放行，直接兜底
+        } else {
+            reason = "RAG 服务暂不可用：" + (cause == null
+                    ? "未知" : cause.getClass().getSimpleName());
+        }
+        return Mono.just(Map.of(
+                "answer", "抱歉，知识库问答暂时不可用，请稍后再试（已降级兜底）",
+                "fallback", true,
+                "reason", reason));
+    }
+}</code></pre>
+
+<h3>4.5 演示：LLM 服务故意超时，触发降级兜底</h3>
+<pre><code># 第一步：正常请求，rag-service 正常返回，熔断器处于 CLOSED（放行 + 统计）
+curl -s http://localhost:8080/api/rag/chat -d '{"question":"正常提问"}'
+
+# 第二步：把 rag-service 里模拟 LLM 的接口改成 sleep 10 秒（远超 TimeLimiter 3s），
+# 连续请求几次凑满窗口，失败率达到 50% → 熔断器跳闸转 OPEN，返回降级兜底 JSON：
+curl -s http://localhost:8080/api/rag/chat -d '{"question":"触发超时"}'
+# 返回：{"answer":"抱歉，知识库问答暂时不可用，请稍后再试（已降级兜底）",
+#        "fallback":true,"reason":"LLM 调用超时（TimeLimiter 3s 到点）"}
+
+# 第三步：OPEN 冷却期（10s）内继续请求——不再等 3 秒超时，立刻被拒绝并走降级（快速失败）：
+curl -s http://localhost:8080/api/rag/chat -d '{"question":"熔断期间"}'
+# reason 变为："熔断器已打开，请求被快速拒绝"
+
+# 第四步：冷却 10 秒后转 HALF_OPEN，放行 3 次试探调用；把 LLM 的 sleep 改回来，
+# 试探成功率回到阈值以下 → 转回 CLOSED，服务恢复正常</code></pre>
+<div class="tip">验收标准第 3 条"LLM 服务故意超时时能触发降级 fallback 并返回兜底响应"在第二步闭环；验收标准第 2 条"能口述熔断器三态转换与参数含义"在第六章给出口述脚本。</div>
+
+<h2>五、熔断与限流的分层配合（限流挡量在前，熔断护错在后）</h2>
+<p>限流挡量、熔断护错，两层经常被混为一谈——其实它们解决的是两类问题、分层协作（限流已在 RequestRateLimiter 篇学过，2.1 也给过类比）：</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>维度</th><th>RequestRateLimiter 限流</th><th>CircuitBreaker 熔断</th></tr></thead>
+  <tbody>
+    <tr><td>解决的问题</td><td>请求"太多"（正常用户的过量流量）</td><td>依赖"太慢/太坏"（下游故障）</td></tr>
+    <tr><td>触发条件</td><td>令牌桶（按固定速率往桶里放令牌，请求拿到令牌才放行）里没令牌，即超过每秒请求数（QPS）配额</td><td>滑动窗口内失败率 / 慢调用比例达到阈值</td></tr>
+    <tr><td>典型响应</td><td>429 Too Many Requests</td><td>503（OPEN 拒绝）或 fallbackUri 兜底响应</td></tr>
+    <tr><td>保护对象</td><td>入口流量总量（网关与下游的容量）</td><td>下游服务健康度（防故障拖垮整条链）</td></tr>
+    <tr><td>恢复方式</td><td>下个时间窗口自动补令牌</td><td>OPEN 冷却 → 半开试探成功后回 CLOSED</td></tr>
+    <tr><td>过滤器链位置</td><td>挡量在前（先声明）</td><td>护错在后（后声明）</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Gateway 的过滤器按声明顺序执行，所以同一条路由里把 <code>RequestRateLimiter</code> 写在 <code>CircuitBreaker</code> 前面：超量请求先被限流挡掉（不进入熔断窗口污染统计），漏过来的正常请求再由熔断器护送。类比地铁早高峰：闸机限流（每次放行 N 人）在前，安检发现异常后封锁闸口（熔断）在后——两层各管一件事，缺一层都不行。</p>
+
+<h2>六、口述自测要点（熔断三态转换与参数含义）</h2>
+<p>对照镜子或录音，把下面三段讲顺：</p>
+<ul>
+  <li><strong>三态转换口述</strong>：CLOSED（关闭态，请求放行、滑动窗口持续统计）→ 当窗口内调用数 ≥ <code>minimumNumberOfCalls</code> 且失败率（或慢调用比例）≥ 阈值 → 转 OPEN（打开态，直接抛 <code>CallNotPermittedException</code> 快速失败，不再打下游）；OPEN 持续 <code>waitDurationInOpenState</code> 冷却 → 转 HALF_OPEN（半开态，只放行 <code>permittedNumberOfCallsInHalfOpenState</code> 次试探）；试探的失败率仍达标 → 回 OPEN，否则 → 回 CLOSED 恢复正常。全程类比空气开关：合闸用电（CLOSED）→ 过载跳闸（OPEN）→ 冷却后试合（HALF_OPEN）。</li>
+  <li><strong>参数含义五连问</strong>：<code>slidingWindowSize</code> 管"看多少样本"；<code>minimumNumberOfCalls</code> 管"样本够不够算"；<code>failureRateThreshold</code> 管"错到多少算崩"；<code>waitDurationInOpenState</code> 管"冷却多久再试"；<code>permittedNumberOfCallsInHalfOpenState</code> 管"试探放几个"。再补一个 <code>slowCallDurationThreshold</code> 管"多慢算慢"——LLM 这类慢依赖，慢调用跳闸比失败率跳闸更早发现问题。</li>
+  <li><strong>位置选择追问</strong>：熔断为什么挂在网关层而不是只写在服务内部？因为网关是所有请求的必经之路，在这里熔断能保护"网关自己不被拖死"，同时避免每个下游服务各写一套熔断逻辑——和限流一样，横切能力收口在入口层。</li>
+</ul>
+<div class="tip">与 Agent Loop 可靠性治理（面试第一梯队题）联动：Agent 的单步工具调用同样用"单步超时 + 降级兜底"治可靠性——本篇的 <code>TimeLimiter</code> + <code>fallbackUri</code> 正是同一思想在网关层的落点，面试时可以直接用这条链路举例：单步超时对应 <code>timeoutDuration</code>，降级兜底对应 fallback。</div>
+
+<h2>七、呼应验收标准与面试题</h2>
+<h3>7.1 验收标准逐条对齐</h3>
+<ul>
+  <li><strong>能跑通 Gateway 路由到 RAG 服务的完整请求链</strong> → 第三章 3.3 curl 验证：断言命中 → Nacos 取实例 → 负载均衡转发，两实例轮流承接即闭环。</li>
+  <li><strong>能口述熔断器三态转换与参数含义</strong> → 第六章口述脚本（CLOSED→OPEN→HALF_OPEN + 参数五连问）。</li>
+  <li><strong>LLM 服务故意超时时能触发降级 fallback 并返回兜底响应</strong> → 第四章 4.5 四步演示，第二步即闭环。</li>
+</ul>
+<h3>7.2 相关面试题（路线图关联）</h3>
+<ul>
+  <li><strong>Agent Loop 可靠性治理</strong>（第一梯队）：单步超时与降级兜底关联——见第六章 tip 的联动讲法。</li>
+  <li><strong>微服务网关与熔断设计</strong>（第二梯队，Java 通用）：网关统一入口的价值、熔断三态与参数、限流/熔断分层协作——本篇二/四/五章即答题素材。</li>
+</ul>
+<h3>7.3 学习资源</h3>
+<ul>
+  <li>Spring Cloud Gateway 官方文档（已镜像 <code>docs/springcloud-official/spring-cloud-gateway/reference/index.md</code>，对齐 4.3.5）——重点章节：Route Predicate Factories / GatewayFilter Factories / CircuitBreaker GatewayFilter Factory。</li>
+  <li>Spring Cloud CircuitBreaker 官方文档（已镜像 <code>docs/springcloud-official/spring-cloud-circuitbreaker/reference/</code>）——重点：Configuring Resilience4J Circuit Breakers（starter 区分阻塞/响应式、属性配置优先级）。</li>
+  <li>Resilience4J 官方文档——CircuitBreaker 模块的状态机与全量参数默认值。</li>
+</ul>
+
+<h2>教程来源</h2>
+<ol class="src">
+  <li>Spring Cloud Gateway 官方文档 · CircuitBreaker GatewayFilter Factory（对齐 4.3.5 镜像）: <a href="https://docs.spring.io/spring-cloud-gateway/reference/spring-cloud-gateway-server-webflux/gatewayfilter-factories/circuitbreaker-filter-factory.html">https://docs.spring.io/spring-cloud-gateway/reference/spring-cloud-gateway-server-webflux/gatewayfilter-factories/circuitbreaker-filter-factory.html</a></li>
+  <li>Spring Cloud CircuitBreaker 官方文档（对齐 4.3.x 镜像，含 Configuring Resilience4J Circuit Breakers）: <a href="https://docs.spring.io/spring-cloud-circuitbreaker/reference/index.html">https://docs.spring.io/spring-cloud-circuitbreaker/reference/index.html</a></li>
+  <li>Resilience4J 官方文档 · CircuitBreaker 模块: <a href="https://resilience4j.readme.io/docs/circuitbreaker">https://resilience4j.readme.io/docs/circuitbreaker</a></li>
+  <li>Spring 官方入门指南 · Building a Gateway（含 Using Spring Cloud CircuitBreaker 一节）: <a href="https://spring.io/guides/gs/gateway/">https://spring.io/guides/gs/gateway/</a></li>
+  <li>Baeldung · Quick Guide to Spring Cloud Circuit Breaker: <a href="https://www.baeldung.com/spring-cloud-circuit-breaker">https://www.baeldung.com/spring-cloud-circuit-breaker</a></li>
+  <li>Baeldung · Guide to Resilience4j With Spring Boot: <a href="https://www.baeldung.com/spring-boot-resilience4j">https://www.baeldung.com/spring-boot-resilience4j</a></li>
+  <li>掘金 · Spring Cloud Gateway 的断路器（CircuitBreaker）功能: <a href="https://juejin.cn/post/7033040662966583310">https://juejin.cn/post/7033040662966583310</a></li>
+  <li>路线图推荐项目 · rag-knowledge-system（项目1 前身工程，本教程微服务化改造的对象，Spring AI + pgvector + Ollama 本地化 RAG 全链路，工程结构参考）: <a href="https://github.com/spring-projects/spring-ai">https://github.com/spring-projects/spring-ai</a></li>
+</ol>
+
+<h2>📝 术语表</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>术语</th><th>一句话解释</th></tr></thead>
+  <tbody>
+    <tr><td>微服务</td><td>把单体应用按业务拆成一组可独立部署、独立扩缩容的小服务，服务间用 HTTP 调用</td></tr>
+    <tr><td>Spring Cloud</td><td>Spring Boot 之上的微服务全家桶：Boot 管单个应用，Cloud 管一群应用怎么组网协作</td></tr>
+    <tr><td>Gateway 网关</td><td>微服务统一入口（类比前台总机 + Nginx 反向代理），路由转发 + 鉴权/限流/熔断等横切逻辑集中在这层</td></tr>
+    <tr><td>路由断言 Predicate</td><td>判断请求是否命中路由的布尔条件，类比 Java 8 Predicate.test()，如 Path=/api/rag/**</td></tr>
+    <tr><td>过滤器 Filter</td><td>请求转发前后被加工的钩子，类比 Servlet Filter/拦截器链，如 StripPrefix 剥路径</td></tr>
+    <tr><td>注册中心/服务发现</td><td>服务上线登记"服务名 → IP:端口"，调用方按名实时查地址，类比 DNS 解析表</td></tr>
+    <tr><td>Nacos</td><td>阿里开源的注册中心 + 配置中心，本篇的"服务花名册"</td></tr>
+    <tr><td>lb://</td><td>负载均衡路由前缀：按服务名取实时实例名单再挑一个转发，类比更实时的 DNS 轮询</td></tr>
+    <tr><td>Spring Cloud LoadBalancer</td><td>Spring Cloud 官方客户端负载均衡器，lb:// 背后真正挑实例的组件（替代已停更的 Ribbon）</td></tr>
+    <tr><td>WebFlux/Mono</td><td>Gateway 的响应式栈：少量线程扛大量并发；Mono 是 0..1 个元素的异步流，类比 CompletableFuture 响应式版</td></tr>
+    <tr><td>CircuitBreaker 熔断器</td><td>防故障雪崩的"空气开关"：连续失败先快速失败保护下游，冷却后试探恢复</td></tr>
+    <tr><td>Resilience4J</td><td>Spring Cloud CircuitBreaker 官方默认熔断实现库，还带舱壁隔离（Bulkhead，类比连接池按业务分池）等组件</td></tr>
+    <tr><td>滑动窗口计数</td><td>熔断器只统计"最近 N 次调用"的成败占比，类比慢日志只看最近时段而非全量历史</td></tr>
+    <tr><td>失败率阈值 failureRateThreshold</td><td>窗口内失败占比达到该百分比（默认 50%）即跳闸</td></tr>
+    <tr><td>慢调用比例 slowCallRateThreshold</td><td>超过 slowCallDurationThreshold 的调用算慢调用，慢调用占比达阈值（默认 100%）也跳闸</td></tr>
+    <tr><td>半开状态 HALF_OPEN</td><td>OPEN 冷却后的试探态：只放行少量探测调用，成功率高回 CLOSED，仍差回 OPEN</td></tr>
+    <tr><td>TimeLimiter</td><td>Resilience4J 超时限制器：单次调用超过 timeoutDuration 即判失败并触发降级，类比 Future.get(timeout)</td></tr>
+    <tr><td>降级 fallback</td><td>失败/熔断时不把错误抛给用户，改走备用逻辑返回兜底响应，类比 try/catch 的 catch 分支</td></tr>
+    <tr><td>fallbackUri</td><td>CircuitBreaker 过滤器参数：熔断触发时把请求 forward 到指定降级接口</td></tr>
+    <tr><td>CallNotPermittedException</td><td>熔断器 OPEN 或半开名额用完时拒绝调用抛出的异常，"快速失败"的信号</td></tr>
+    <tr><td>限流（Rate Limiting）</td><td>单位时间超过配额直接拒绝过量请求（RequestRateLimiter 已学），类比 Redis INCR+EXPIRE 计数</td></tr>
+    <tr><td>令牌桶</td><td>限流算法：按固定速率放令牌，请求拿到令牌才放行，桶空即拒</td></tr>
+  </tbody>
+</table>
+</div>
+
+<footer>Phase 2 · 专属融合教程 · 2026-12-03 生成 · 工程化补齐贯穿线</footer>
+</div>
+</body>
+</html>
