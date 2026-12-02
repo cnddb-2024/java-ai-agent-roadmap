@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-02",
+  "updated": "2026-12-03",
   "entries": {
     "fe5fd757-cd63-4848-bafb-3e39cd001cee": {
       "summary": "Rerank 重排序实战：Cohere Rerank / bge-reranker 接入 + 召回排序优化与延迟代价评估",
@@ -321,6 +321,30 @@
       "raw_url_status": "unavailable_github_repo_404",
       "generated_at": "2026-12-02",
       "feishu_comment_id": "7714470919669861624"
+    },
+    "ff5b5d22-5a25-4a1c-b64b-10e4d6e5931b": {
+      "guid": "ff5b5d22-5a25-4a1c-b64b-10e4d6e5931b",
+      "summary": "流式输出 SSE 与令牌桶限流实战：Spring AI ChatClient 流式接口 + Spring Cloud Gateway RequestRateLimiter 接入与参数调优（智能客服流式地基，Phase2 工程化补齐）",
+      "slug": "streaming-sse-token-bucket",
+      "tutorial_path": "assignments/2026-12-03/streaming-sse-token-bucket/流式输出-SSE-与令牌桶限流实战：Spring-AI-ChatClient-流式接口.html",
+      "raw_url": "https://raw.githubusercontent.com/cnddb-2024/java-ai-agent-roadmap/main/assignments/2026-12-03/streaming-sse-token-bucket/流式输出-SSE-与令牌桶限流实战：Spring-AI-ChatClient-流式接口.html",
+      "raw_url_status": "unavailable_github_repo_404",
+      "feishu_url": "https://my.feishu.cn/file/HhbxbnCbdoQxosxUvlscpN72nqe",
+      "feishu_file_token": "HhbxbnCbdoQxosxUvlscpN72nqe",
+      "feishu_folder_path": "assignments/2026-12-03/streaming-sse-token-bucket/",
+      "generated_at": "2026-12-03"
+    },
+    "f6ff9605-5f71-488f-bc8c-9f370f732586": {
+      "guid": "f6ff9605-5f71-488f-bc8c-9f370f732586",
+      "summary": "项目1 微服务化改造实战：Spring Cloud Gateway 统一路由 RAG 服务 + CircuitBreaker 熔断降级接入（项目1 微服务化第二步，Phase2 工程化补齐）",
+      "slug": "project1-gateway-circuitbreaker",
+      "tutorial_path": "assignments/2026-12-03/project1-gateway-circuitbreaker/项目1-微服务化改造实战：Spring-Cloud-Gateway-统一路由-RAG-服务.html",
+      "raw_url": "https://raw.githubusercontent.com/cnddb-2024/java-ai-agent-roadmap/main/assignments/2026-12-03/project1-gateway-circuitbreaker/项目1-微服务化改造实战：Spring-Cloud-Gateway-统一路由-RAG-服务.html",
+      "raw_url_status": "unavailable_github_repo_404",
+      "feishu_url": "https://my.feishu.cn/file/Hyd7blrIao4xVxxQdltc2NjcnzK",
+      "feishu_file_token": "Hyd7blrIao4xVxxQdltc2NjcnzK",
+      "feishu_folder_path": "assignments/2026-12-03/project1-gateway-circuitbreaker/",
+      "generated_at": "2026-12-03"
     }
   }
 }

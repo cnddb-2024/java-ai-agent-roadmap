@@ -105,6 +105,20 @@
               "url": "https://my.feishu.cn/drive/folder/WxsYfvh3PlFy1xdcdnLcvkFWnYz"
             }
           }
+        },
+        "2026-12-03": {
+          "folder_token": "DSXafmLYRluSQ5dCAk9cyOfOnJg",
+          "url": "https://my.feishu.cn/drive/folder/DSXafmLYRluSQ5dCAk9cyOfOnJg",
+          "slug_dirs": {
+            "streaming-sse-token-bucket": {
+              "folder_token": "VVhvfPcWtlmxD9dg35XcDjG0nth",
+              "url": "https://my.feishu.cn/drive/folder/VVhvfPcWtlmxD9dg35XcDjG0nth"
+            },
+            "project1-gateway-circuitbreaker": {
+              "folder_token": "A7YgfNUhUlWX1IdDZOKcUb1jngd",
+              "url": "https://my.feishu.cn/drive/folder/A7YgfNUhUlWX1IdDZOKcUb1jngd"
+            }
+          }
         }
       }
     }
