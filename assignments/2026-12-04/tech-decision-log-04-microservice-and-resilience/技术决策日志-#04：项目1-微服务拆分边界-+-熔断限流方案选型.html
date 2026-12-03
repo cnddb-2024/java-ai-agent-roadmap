@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>技术决策日志 #04：项目1 微服务拆分边界 + 熔断限流方案选型（Gateway+Resilience4j vs Sentinel，贯穿线）</title>
+<style>
+:root {
+  --bg: #fafaf7;
+  --bg2: #f3f1ea;
+  --ink: #1a1a1a;
+  --muted: #6b6b6b;
+  --accent: #b8860b;
+  --accent2: #2c3e50;
+  --rule: #e0ddd3;
+  --code-bg: #1c2128;
+  --code-ink: #e6edf3;
+}
+* { box-sizing: border-box; }
+body {
+  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.7;
+  margin: 0;
+  padding: 0;
+}
+.container { max-width: 880px; margin: 0 auto; padding: 48px 32px 80px; }
+.hero { border-left: 4px solid var(--accent); padding: 8px 0 8px 20px; margin-bottom: 40px; }
+.hero .phase { color: var(--accent); font-weight: 600; font-size: 0.9rem; letter-spacing: 0.05em; text-transform: uppercase; }
+.hero h1 { font-size: 1.85rem; margin: 8px 0 12px; line-height: 1.3; }
+.hero .meta { color: var(--muted); font-size: 0.92rem; }
+.hero .meta strong { color: var(--ink); }
+h2 { font-size: 1.3rem; margin-top: 44px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
+h3 { font-size: 1.08rem; margin-top: 28px; color: var(--accent2); }
+p { margin: 12px 0; }
+ul, ol { padding-left: 24px; }
+li { margin: 6px 0; }
+code {
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  background: var(--bg2);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+pre {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  padding: 18px 20px;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 16px 0;
+}
+pre code {
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  white-space: pre;
+  display: block;
+}
+table { border-collapse: collapse; margin: 16px 0; font-size: 0.92rem; width: 100%; }
+th, td { border: 1px solid var(--rule); padding: 10px 12px; text-align: left; white-space: nowrap; }
+th { background: var(--bg2); font-weight: 600; }
+.table-wrap { overflow-x: auto; margin: 16px 0; -webkit-overflow-scrolling: touch; }
+.table-wrap table { margin: 0; min-width: max-content; }
+.tip { background: var(--bg2); border-left: 3px solid var(--accent); padding: 12px 16px; border-radius: 0 6px 6px 0; margin: 16px 0; font-size: 0.94rem; }
+.src li { margin: 8px 0; font-size: 0.9rem; }
+.src a { color: var(--accent2); word-break: break-all; }
+footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="hero">
+<div class="phase">Phase 2 · 贯穿线 · 技术决策日志</div>
+<h1>技术决策日志 #04：项目1 微服务拆分边界 + 熔断限流方案选型（Gateway+Resilience4j vs Sentinel，贯穿线）</h1>
+<div class="meta">总预估时长 <strong>50 min</strong>：拆分边界复盘 20min / 选型对比 20min / 落笔 ADR 与口述 10min ｜ 交付物：可面试口述的决策文档（写入项目 1 仓库 docs/adr/）</div>
+</div>
+
+<h2>一、决策背景与约束</h2>
+<p>项目 1（生产级 RAG）原来是单体。Phase 2 已经完成了两步微服务化：第一步用 Nacos + Gateway + OpenFeign 拆出基础骨架，第二步把 RAG 服务接到网关统一路由并加了熔断降级。现在到了"把决策写下来"的环节——<strong>技术决策日志（ADR，Architecture Decision Record）</strong>的价值不是记录"我做了什么"，而是记录"我在什么约束下、放弃了什么、代价是什么"，因为面试追问一定落在放弃项上。</p>
+<p>本文的两个决策对象：</p>
+<ul>
+<li><strong>决策 A</strong>：项目 1 到底拆成哪几个服务，哪些模块坚决不拆；</li>
+<li><strong>决策 B</strong>：熔断与限流为什么选 Spring Cloud Gateway + Resilience4j，而不是阿里系 Sentinel。</li>
+</ul>
+
+<h2>二、决策 A：服务拆分边界</h2>
+<h3>2.1 判断标准</h3>
+<p>拆分收益只有三条：<strong>独立伸缩</strong>（模型调用与文档入库的负载特征完全不同）、<strong>故障隔离</strong>（入库把 CPU 打满不影响在线问答）、<strong>团队边界</strong>（不同人不同发布节奏）。拆分成本也只有三条：<strong>网络调用</strong>（一次本地方法调用变成一次 RPC，多一次超时与重试）、<strong>分布式事务与一致性</strong>（跨库跨服务的数据最终一致）、<strong>运维复杂度</strong>（部署、配置、链路追踪、日志聚合全部乘以服务数）。拆之前先问：这三条收益里我至少占一条吗？</p>
+
+<h3>2.2 拆分结论（项目 1 实际落地）</h3>
+<div class="table-wrap">
+<table>
+<thead><tr><th>候选模块</th><th>是否拆分</th><th>理由</th><th>代价 / 备注</th></tr></thead>
+<tbody>
+<tr><td>API 网关（Gateway）</td><td>拆</td><td>统一入口、鉴权、限流、路由；所有 AI 流量必须经过一层治理</td><td>多一跳网络；网关成为单点，需多实例 + 健康检查</td></tr>
+<tr><td>rag-core（检索 + 生成）</td><td>拆</td><td>在线主链路，负载随 QPS 波动，需独立扩容与熔断</td><td>与向量库、LLM 的网络开销；需链路追踪才能排障</td></tr>
+<tr><td>ingest（文档入库）</td><td>拆</td><td>CPU/IO 密集、可离线批处理，与在线链路互相干扰最严重</td><td>需要 MQ 解耦与幂等（已完成 RabbitMQ 异步入库）</td></tr>
+<tr><td>auth / 用户</td><td>不拆（先内嵌）</td><td>用户量小、逻辑简单，拆出去只增加 RPC 与联调成本</td><td>后续用户量上来再抽，接口先按"可抽"设计</td></tr>
+<tr><td>评测 / 离线报表</td><td>不拆（独立 Job）</td><td>跑批任务，不是在线服务；用定时任务 + 独立库表即可</td><td>避免为跑批维护一个常驻服务</td></tr>
+<tr><td>向量库</td><td>不拆（外部依赖）</td><td>已经是独立中间件（pgvector），不需要再包一层服务</td><td>注意连接池与慢查询治理</td></tr>
+</tbody>
+</table>
+</div>
+<p>一句话总结：<strong>拆"负载特征不同"和"故障会传染"的，不拆"逻辑简单且调用频繁"的。</strong>auth 不拆就是典型——拆了只会让每次请求多一次 RPC，收益为零。</p>
+
+<h3>2.3 网关的职责边界（易错点）</h3>
+<p>网关只做"与业务无关的横切"：路由、鉴权、限流、熔断、灰度、日志埋点。<strong>不要把业务编排塞进网关</strong>（比如"先查缓存再检索再调模型"），否则网关会变成新的单体，且无法独立测试。这个边界在面试里经常被追问："网关能不能做 RAG 编排？"答案是能但不该——编排属于 rag-core 的领域逻辑。</p>
+
+<h2>三、决策 B：熔断限流方案选型</h2>
+<h3>3.1 先分清三层防线</h3>
+<p>很多人把熔断、限流、降级混为一谈，实际上它们是三个不同的问题：</p>
+<ul>
+<li><strong>限流</strong>：入口控制"允许多少请求进来"，保护自己不被压垮（令牌桶 / 漏桶 / 滑动窗口）；</li>
+<li><strong>熔断</strong>：下游持续失败时"快速失败"，不再把请求打给已经坏掉的下游（关闭 → 打开 → 半开三态）；</li>
+<li><strong>降级</strong>：熔断或超时后"返回什么兜底"，比如返回缓存答案、模板话术或"稍后再试"。</li>
+</ul>
+<p>桥接一下：这三层很像 MySQL 的连接池保护——最大连接数（限流）、连接探活失败就摘除节点（熔断）、摘除后走只读从库或缓存（降级）。</p>
+
+<h3>3.2 两个方案的正面对比</h3>
+<div class="table-wrap">
+<table>
+<thead><tr><th>维度</th><th>Gateway + Resilience4j</th><th>Sentinel</th></tr></thead>
+<tbody>
+<tr><td>定位</td><td>轻量库（装饰器模式），随应用进程运行</td><td>流量治理平台（客户端 + 控制台 + 动态规则源）</td></tr>
+<tr><td>核心能力</td><td>CircuitBreaker / RateLimiter / Bulkhead / TimeLimiter / Retry</td><td>限流、熔断、热点参数限流、系统自适应保护、集群流控</td></tr>
+<tr><td>控制台</td><td>无（靠 Actuator + Micrometer 指标观察）</td><td>有 Dashboard，可视化改规则、看实时 QPS</td></tr>
+<tr><td>规则动态化</td><td>需自己接配置中心（Nacos/Apollo）刷新</td><td>原生支持 Nacos 等动态数据源，秒级生效</td></tr>
+<tr><td>集群流控</td><td>不支持（单机维度）</td><td>支持集群流控（统一 token server）</td></tr>
+<tr><td>生态兼容</td><td>Spring Cloud CircuitBreaker 官方抽象，Gateway 原生 GatewayFilter</td><td>Spring Cloud Alibaba 体系，与 Nacos/Dubbo 深度绑定</td></tr>
+<tr><td>运维成本</td><td>低（一个依赖 + 配置，无额外组件）</td><td>中高（要部署 Dashboard、维护规则推送链路）</td></tr>
+<tr><td>学习曲线</td><td>低（注解/配置即可）</td><td>中（概念多：资源、规则、Slot 链）</td></tr>
+<tr><td>适用规模</td><td>中小团队、单机规则够用、追求简单</td><td>大流量、多团队、需要运营可视化与集群级治理</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>3.3 决策结论</h3>
+<p><strong>选 Gateway + Resilience4j</strong>，理由三条：</p>
+<ol>
+<li>项目 1 是单团队、单集群、QPS 峰值在千级，单机限流 + 熔断足够，Sentinel 的集群流控与 Dashboard 是过剩能力；</li>
+<li>Resilience4j 是 Spring Cloud CircuitBreaker 的官方抽象实现，Gateway 有现成的 <code>CircuitBreaker</code> GatewayFilter，接入成本最低，且指标天然进 Micrometer（与刚做的全链路追踪同一套体系）；</li>
+<li>少一个要运维的组件（Dashboard + 规则推送），对个人项目是实打实的成本节约。</li>
+</ol>
+
+<h3>3.4 落地配置（Gateway 侧）</h3>
+<pre><code>spring:
+  cloud:
+    gateway:
+      routes:
+        - id: rag-core
+          uri: lb://rag-core
+          predicates:
+            - Path=/api/rag/**
+          filters:
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 20
+                redis-rate-limiter.burstCapacity: 40
+                key-resolver: "#{@userKeyResolver}"
+            - name: CircuitBreaker
+              args:
+                name: ragCoreCb
+                fallbackUri: forward:/fallback/rag
+resilience4j:
+  circuitbreaker:
+    instances:
+      ragCoreCb:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 20
+        failure-rate-threshold: 50
+        slow-call-duration-threshold: 3s
+        slow-call-rate-threshold: 60
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 5</code></pre>
+<p>参数含义：<code>failure-rate-threshold: 50</code> 指滑动窗口内失败率超过 50% 就打开熔断；<code>wait-duration-in-open-state</code> 是打开后等多久进入半开（放 5 个请求试探）；<code>slow-call-rate-threshold</code> 是"慢调用比例"，因为 LLM 场景真正的故障常常不是报错而是"慢到不可用"。限流侧 <code>replenishRate</code> 是每秒补充令牌数，<code>burstCapacity</code> 是桶容量（允许的突发）。</p>
+
+<h3>3.5 如果改用 Sentinel（对照，了解即可）</h3>
+<pre><code>&lt;dependency&gt;
+  &lt;groupId&gt;com.alibaba.cloud&lt;/groupId&gt;
+  &lt;artifactId&gt;spring-cloud-starter-alibaba-sentinel&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+<p>Sentinel 的规则通常由 Dashboard 或 Nacos 数据源下发，接入后可以在控制台实时调节阈值，不需要重启——这是它相对 Resilience4j 最大的体验优势。</p>
+
+<h2>四、ADR 正文（直接抄进项目 docs/adr/0004-microservice-and-resilience.md）</h2>
+<h3>4.1 Context（背景）</h3>
+<p>项目 1 为单体 RAG 服务，在线问答与离线入库共享进程，入库高峰会拖慢在线响应；同时 LLM 调用外部依赖不稳定，需要快速失败与兜底。团队规模 1 人，部署环境为单 K8s 集群，峰值 QPS 约千级。</p>
+<h3>4.2 Decision（决策）</h3>
+<p>拆为 Gateway / rag-core / ingest 三个服务，auth 与评测保持内嵌或独立 Job；熔断限流采用 Gateway + Resilience4j，限流用 Redis 令牌桶（<code>RequestRateLimiter</code>），熔断用 <code>CircuitBreaker</code> GatewayFilter，降级走 <code>fallbackUri</code>。</p>
+<h3>4.3 Consequences（后果）</h3>
+<ul>
+<li>正面：在线链路可独立扩容；入库抖动不再影响问答；故障时快速失败并降级，避免线程池被 LLM 慢调用占满。</li>
+<li>负面：多了一跳网关网络开销；规则调整需改配置重启（或自行接配置中心）；没有可视化控制台，排障依赖 Micrometer 指标与链路追踪。</li>
+</ul>
+<h3>4.4 Alternatives（被放弃的方案）</h3>
+<ul>
+<li><strong>不拆分</strong>：实现最省，但入库与在线互相拖累，且无法独立扩容——否决原因是负载特征差异太大。</li>
+<li><strong>拆更细（auth 也拆）</strong>：多一次 RPC、多一个部署单元，收益为零——否决。</li>
+<li><strong>Sentinel</strong>：能力强但运维成本高，当前规模用不上集群流控与 Dashboard——暂缓，列为升级路径。</li>
+</ul>
+
+<h2>五、什么时候该换 Sentinel（面试必问的"反转条件"）</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>触发条件</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>需要集群级流控</td><td>单机阈值加总已经不准（实例数动态变化），必须全局限流</td></tr>
+<tr><td>规则要秒级动态调整</td><td>运营/值班需要不停机改阈值，且规则数量多</td></tr>
+<tr><td>需要热点参数限流</td><td>按用户 ID / 模型名维度做热点隔离，Resilience4j 需自己写</td></tr>
+<tr><td>需要系统自适应保护</td><td>按 CPU/负载自动降载，Sentinel 内置</td></tr>
+<tr><td>团队已在 Spring Cloud Alibaba 体系</td><td>Nacos/Dubbo 一体化，Sentinel 接入边际成本低</td></tr>
+</tbody>
+</table>
+</div>
+<p>反向也要能说：如果只是"想有个界面看 QPS"，不必上 Sentinel——Micrometer + Grafana 就能看，且与链路追踪同源。</p>
+
+<h2>六、口述稿（90 秒版）</h2>
+<p>"项目 1 的拆分标准只有三条：负载特征是否不同、故障是否会传染、发布节奏是否不同。所以我拆了网关、在线 RAG、离线入库，但 auth 坚决不拆——调用太频繁，拆了只多一次 RPC。网关只做横切，不做业务编排，否则会变成新单体。</p>
+<p>熔断限流我选 Gateway 加 Resilience4j，不选 Sentinel。原因是 Resilience4j 是 Spring Cloud CircuitBreaker 的官方实现，Gateway 有现成过滤器，指标直接进 Micrometer；而 Sentinel 的集群流控和 Dashboard 对单团队千级 QPS 是过剩能力，还要多运维一个组件。代价是没有可视化控制台、规则调整要重启，我用指标和链路追踪补上了排障能力。如果哪天需要集群级限流、热点参数限流或秒级动态规则，我会切 Sentinel——这是明确的升级触发条件。"</p>
+
+<h2>📝 术语表</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>术语</th><th>一句话解释</th></tr></thead>
+<tbody>
+<tr><td>技术决策日志（ADR）</td><td>记录架构决策的背景、选择、放弃项与代价的短文档</td></tr>
+<tr><td>服务拆分边界</td><td>决定哪些模块独立成服务、哪些保持内嵌的判断标准</td></tr>
+<tr><td>Resilience4j</td><td>轻量容错库，提供熔断/限流/舱壁/超时/重试装饰器</td></tr>
+<tr><td>Sentinel</td><td>阿里开源流量治理平台，带控制台与动态规则、集群流控</td></tr>
+<tr><td>CircuitBreaker 熔断器</td><td>下游失败率超阈值时快速失败，三态：关闭/打开/半开</td></tr>
+<tr><td>滑动窗口计数</td><td>按最近 N 次或 N 秒统计失败率，避免老数据干扰判断</td></tr>
+<tr><td>半开状态</td><td>熔断打开一段时间后放少量请求试探，成功则恢复</td></tr>
+<tr><td>慢调用比例</td><td>把"慢"也当失败统计，适配 LLM 这种不报错但很慢的故障</td></tr>
+<tr><td>降级 fallback</td><td>熔断/超时后返回兜底结果的策略</td></tr>
+<tr><td>fallbackUri</td><td>Gateway 熔断过滤器的降级转发地址</td></tr>
+<tr><td>集群流控</td><td>跨实例统一限流（需要中心节点协调），Resilience4j 不支持</td></tr>
+<tr><td>热点参数限流</td><td>按某个参数值（如用户 ID）单独限流，防单点打爆</td></tr>
+<tr><td>舱壁 Bulkhead</td><td>用信号量/线程池隔离不同依赖，防止一个依赖拖垮全部</td></tr>
+<tr><td>TimeLimiter</td><td>给调用设置超时上限的装饰器</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>教程来源</h2>
+<ol class="src">
+<li>Resilience4j 官方文档（CircuitBreaker / RateLimiter / TimeLimiter）: https://resilience4j.readme.io/docs</li>
+<li>Resilience4j GitHub 仓库: https://github.com/resilience4j/resilience4j</li>
+<li>Sentinel 官方 Wiki（中文，限流熔断与集群流控）: https://sentinelguard.io/zh-cn/docs/introduction.html</li>
+<li>Sentinel 快速开始: https://sentinelguard.io/zh-cn/docs/quick-start.html</li>
+<li>Spring Cloud Gateway 官方文档（RequestRateLimiter / CircuitBreaker GatewayFilter，本地镜像对齐 4.3.5）: https://docs.spring.io/spring-cloud-gateway/reference/index.html</li>
+<li>Spring Cloud CircuitBreaker 官方文档: https://docs.spring.io/spring-cloud-circuitbreaker/reference/index.html</li>
+<li>Spring Cloud Alibaba 参考文档（Sentinel 集成）: https://sca.aliyun.com/docs/2023/overview/</li>
+<li>yuquanquan/spring-al-alibaba-customer（路线图推荐项目，Sentinel 与微服务实践参考）: https://github.com/yuquanquan/spring-al-alibaba-customer</li>
+<li>however-yir/knowledgeops-agent（路线图推荐生产级参考项目）: https://github.com/however-yir/knowledgeops-agent</li>
+</ol>
+
+<footer>Phase 2 · 专属融合教程 · 2026-12-04 生成 · 贯穿线（技术决策日志 #04）</footer>
+
+</div>
+</body>
+</html>

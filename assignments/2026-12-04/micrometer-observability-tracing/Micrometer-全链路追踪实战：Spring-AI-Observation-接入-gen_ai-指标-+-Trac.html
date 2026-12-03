@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Micrometer 全链路追踪实战：Spring AI Observation 接入 gen_ai 指标 + Trace 跨服务串联追踪 LLM 调用链（Phase2 工程化补齐，验收映射5）</title>
+<style>
+:root {
+  --bg: #fafaf7;
+  --bg2: #f3f1ea;
+  --ink: #1a1a1a;
+  --muted: #6b6b6b;
+  --accent: #b8860b;
+  --accent2: #2c3e50;
+  --rule: #e0ddd3;
+  --code-bg: #1c2128;
+  --code-ink: #e6edf3;
+}
+* { box-sizing: border-box; }
+body {
+  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.7;
+  margin: 0;
+  padding: 0;
+}
+.container { max-width: 880px; margin: 0 auto; padding: 48px 32px 80px; }
+.hero { border-left: 4px solid var(--accent); padding: 8px 0 8px 20px; margin-bottom: 40px; }
+.hero .phase { color: var(--accent); font-weight: 600; font-size: 0.9rem; letter-spacing: 0.05em; text-transform: uppercase; }
+.hero h1 { font-size: 1.85rem; margin: 8px 0 12px; line-height: 1.3; }
+.hero .meta { color: var(--muted); font-size: 0.92rem; }
+.hero .meta strong { color: var(--ink); }
+h2 { font-size: 1.3rem; margin-top: 44px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
+h3 { font-size: 1.08rem; margin-top: 28px; color: var(--accent2); }
+p { margin: 12px 0; }
+ul, ol { padding-left: 24px; }
+li { margin: 6px 0; }
+code {
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  background: var(--bg2);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+pre {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  padding: 18px 20px;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 16px 0;
+}
+pre code {
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  white-space: pre;
+  display: block;
+}
+table { border-collapse: collapse; margin: 16px 0; font-size: 0.92rem; width: 100%; }
+th, td { border: 1px solid var(--rule); padding: 10px 12px; text-align: left; white-space: nowrap; }
+th { background: var(--bg2); font-weight: 600; }
+.table-wrap { overflow-x: auto; margin: 16px 0; -webkit-overflow-scrolling: touch; }
+.table-wrap table { margin: 0; min-width: max-content; }
+.tip { background: var(--bg2); border-left: 3px solid var(--accent); padding: 12px 16px; border-radius: 0 6px 6px 0; margin: 16px 0; font-size: 0.94rem; }
+.src li { margin: 8px 0; font-size: 0.9rem; }
+.src a { color: var(--accent2); word-break: break-all; }
+footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="hero">
+<div class="phase">Phase 2 · 工程化补齐 · 验收映射5</div>
+<h1>Micrometer 全链路追踪实战：Spring AI Observation 接入 gen_ai 指标 + Trace 跨服务串联追踪 LLM 调用链（Phase2 工程化补齐，验收映射5）</h1>
+<div class="meta">总预估时长 <strong>55 min</strong>：概念桥接 15min / 接入实操 20min / 指标与 Trace 验证 15min / 口述收尾 5min ｜ 版本基线：Spring AI <strong>2.0.1 GA</strong>（docs/springai-official/_manifest.txt aligned）</div>
+</div>
+
+<h2>一、任务目标与验收口径</h2>
+<p>这是 Phase 2 核心内容的最后一项，也是验收映射 5 的落地任务：让项目 1 的 RAG 调用链"能看见、能度量、能追查"。学完你需要给出三个可验证的证据：</p>
+<ul>
+<li>项目 1 发起一次 RAG 提问，在 Zipkin 里看到一条完整 trace：网关 → RAG 服务 → 检索（向量库）→ LLM HTTP 调用的 span 嵌套；</li>
+<li><code>/actuator/metrics/gen_ai.client.token.usage</code> 能读出输入/输出 Token 计数；</li>
+<li>合上资料能说清"流式调用为什么 HTTP span 会断链"以及规避办法。</li>
+</ul>
+<p>路线图 Phase 2 的验收标准里写的是"能讲 Agent 死循环防护 / Function Call 底层 / Agent vs Workflow；MCP Server 能被任意客户端调用；项目 1 微服务化改造完成"。可观测性不直接出现在口述题里，但它是"项目 1 微服务化改造完成"的工程验收项——没有 trace，你就无法在面试中回答"线上一次慢请求怎么定位到是检索慢还是模型慢"。</p>
+
+<h2>二、立项三问（框架能力类必答）</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>问题</th><th>答案（证据链）</th></tr></thead>
+<tbody>
+<tr><td>当前版本有什么</td><td>Spring AI 2.0.1 GA 对 <code>ChatClient</code>、<code>ChatModel</code>、<code>EmbeddingModel</code>、<code>VectorStore</code>、Tool 调用全部内置 Observation 埋点：自动产出 <code>gen_ai.*</code> 属性与 <code>gen_ai.client.token.usage</code> 指标，并在 HTTP 层向下游传播 <code>traceparent</code>。证据：本地镜像 <code>docs/springai-official/observability/index.md</code>（aligned 2.0.1）。</td></tr>
+<tr><td>更高 GA 版本有什么</td><td>2.1.0 GA 延续同一套 OpenTelemetry GenAI 语义约定，文档对"流式调用 HTTP span 不挂在模型 span 下"给出了明确说明（本镜像页即已包含该说明）；API 包结构与部分配置键有调整。M 里程碑（2.1.0-M1 等）不计入。</td></tr>
+<tr><td>为什么不用更高版本</td><td>学习期与项目 1 的 Spring Boot 3.x BOM 对齐，2.0.1 已是 GA 且可观测能力完整；升级 2.1.x 需要同步改包名/配置键并重抓镜像，收益（语义约定细节）不足以抵消迁移成本。2.1.0 作为升级路线参考记录在案。</td></tr>
+</tbody>
+</table>
+</div>
+<div class="tip">写法说明：本项目任务 description 里写的是 1.1.x，但 2026-12-02 起团队把 Spring AI 版本基线统一锚定为 springai2-demo 的 <strong>2.0.1 GA</strong>，本教程按新基线表述；埋点语义两版一致，不影响学习结论。</div>
+
+<h2>三、先把三个词分清：Metric、Trace、Span</h2>
+<p>你已经有 Spring Boot + Actuator 的使用经验，所以先从熟悉的锚点切进去：Actuator 的 <code>/actuator/metrics</code> 给你的是"数值"，而排查一次具体请求慢在哪，需要的是"调用链"。这两件事在可观测性里是两套东西。</p>
+
+<h3>3.1 Metric（指标）：可聚合的数字</h3>
+<p>Metric 就是"计数器/秒表"式的数字，比如"过去 5 分钟 LLM 调用 1200 次、平均 1.8 秒、消耗 35 万 Token"。它天生是聚合视图，代价低、能长期存，但回答不了"第 837 次请求为什么慢"。</p>
+<p>Micrometer 是 Spring 生态的指标门面（类似 JDBC 之于数据库：你写一套 API，底下可以接 Prometheus、Datadog 等任意后端）。指标的基本类型：<strong>Counter</strong>（只增不减的计数器，如请求数）、<strong>Timer</strong>（计时器，记录次数与耗时分布）、<strong>Gauge</strong>（瞬时值，如当前并发数）。</p>
+
+<h3>3.2 Trace 与 Span：一次请求的完整故事</h3>
+<p><strong>Trace</strong>（链路）指"一次用户请求从进门到返回"的完整调用树；<strong>Span</strong>（跨度）是树上的一个节点，代表其中一段工作，比如"网关转发""向量检索""调用 OpenAI HTTP 接口"。每个 span 有自己的 <code>spanId</code>，整条 trace 共享一个 <code>traceId</code>——这就是你在日志里搜一个 ID 就能串起全部日志的原因。</p>
+<p>桥接一下：可以把 trace 想成 MySQL 的一次慢查询 SQL，span 想成它经过的"解析 → 优化 → 执行 → 回表"各阶段；<code>traceId</code> 就是那条 SQL 的指纹，<code>spanId</code> 是各阶段的行号。</p>
+
+<h3>3.3 traceparent：跨进程的接力棒</h3>
+<p>微服务之间是不同进程，上下文不会自动共享。<strong>W3C Trace Context</strong> 规定用 HTTP 头 <code>traceparent</code>（形如 <code>00-&lt;traceId&gt;-&lt;spanId&gt;-01</code>）把"我是谁的下游"传过去。<strong>OpenTelemetry</strong> 是这套标准的行业事实规范；<strong>Zipkin</strong> 是开源的链路存储与展示服务；<strong>Brave</strong> 是 Spring Boot 默认集成的埋点实现库。Spring AI 在 HTTP 层会自动带上 <code>traceparent</code>，所以你调用 AI 网关 / 推理服务时链路不会断。</p>
+
+<h3>3.4 Observation API：一次代码埋点，同时产出指标和链路</h3>
+<p>过去要分别写 Metrics 和 Tracing 两套代码。<strong>Observation API</strong> 是 Micrometer 提供的统一门面：一段业务代码只包一次，框架自动生成 Timer/Counter 与对应的 span。Spring AI 的全部埋点都建立在它上面，这是理解后面指标名与 span 名的前提。</p>
+<p>关键设计（镜像原文）：<strong>低基数键（low-cardinality）会同时进指标和链路，高基数键（high-cardinality）只进链路</strong>。所谓"基数"就是取值种类数：<code>gen_ai.system=openai</code> 只有几种取值，属于低基数，适合当指标标签；而 <code>gen_ai.request.model</code> 之外的 prompt 内容、会话 ID、用户 ID 取值无穷，属于高基数，只放链路不放指标——否则 Prometheus 的时间序列会被"每个用户一条"撑爆（你可以类比 MySQL 里给性别建索引 vs 给手机号建索引的区别）。</p>
+
+<h2>四、Spring AI 开箱给了什么（镜像实证）</h2>
+<p>以下名字全部来自本地镜像 <code>docs/springai-official/observability/index.md</code>，不是凭记忆：</p>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>组件</th><th>观测名称</th><th>关键属性</th></tr></thead>
+<tbody>
+<tr><td>ChatClient（call/stream）</td><td><code>spring.ai.chat.client</code></td><td><code>gen_ai.operation.name=framework</code>、<code>gen_ai.system=spring_ai</code>、<code>spring.ai.chat.client.stream</code>、<code>spring.ai.kind=chat_client</code></td></tr>
+<tr><td>Advisor</td><td><code>spring.ai.advisor</code></td><td><code>spring.ai.advisor.name</code>（低基数）、<code>spring.ai.advisor.order</code>（高基数，仅链路）</td></tr>
+<tr><td>ChatModel 调用</td><td><code>gen_ai.client.operation</code></td><td><code>gen_ai.request.model</code>、<code>gen_ai.usage.input_tokens</code>、<code>gen_ai.usage.output_tokens</code>、<code>gen_ai.response.finish_reasons</code></td></tr>
+<tr><td>Tool 调用</td><td><code>gen_ai.tool</code></td><td><code>gen_ai.operation.name=execute_tool</code>、<code>gen_ai.system=spring_ai</code></td></tr>
+<tr><td>向量库</td><td><code>db.vector.client.operation</code></td><td><code>db.operation.name</code>（add/delete/query）、<code>db.system</code>（pg_vector/qdrant/redis…）、<code>spring.ai.kind=vector_store</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<p>指标落到 Prometheus 后按 Micrometer 命名规则变形（点号变下划线，Timer 加 <code>_seconds_*</code> 后缀，Counter 加 <code>_total</code>）：</p>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>指标名（Prometheus）</th><th>类型</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>gen_ai_client_operation_seconds_count</code></td><td>Timer</td><td>模型调用完成次数</td></tr>
+<tr><td><code>gen_ai_client_operation_seconds_sum</code></td><td>Timer</td><td>累计耗时（除以 count 即平均延迟）</td></tr>
+<tr><td><code>gen_ai_client_operation_active_count</code></td><td>Gauge</td><td>当前飞行中的调用数（并发压力）</td></tr>
+<tr><td><code>gen_ai_client_token_usage_total</code></td><td>Counter</td><td>Token 总量，标签 <code>gen_ai_token_type=input/output/total</code></td></tr>
+<tr><td><code>db_vector_client_operation_seconds_count</code></td><td>Timer</td><td>向量库操作次数，标签 <code>db_operation_name</code>、<code>db_system</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="tip">面试高频：<strong>Token 用量指标叫什么？</strong>答 <code>gen_ai.client.token.usage</code>（Prometheus 侧 <code>gen_ai_client_token_usage_total</code>），按 <code>gen_ai_token_type=input|output|total</code> 区分。这个指标是"成本治理"的起点——没有它，你没法做按租户计费和成本告警。</div>
+
+<h2>五、动手：给项目 1 接上 Actuator + Tracing + Zipkin（20min）</h2>
+
+<h3>5.1 依赖（Boot 3.x 标准三件套）</h3>
+<pre><code>&lt;dependency&gt;
+  &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+  &lt;artifactId&gt;spring-boot-starter-actuator&lt;/artifactId&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+  &lt;groupId&gt;io.micrometer&lt;/groupId&gt;
+  &lt;artifactId&gt;micrometer-tracing-bridge-brave&lt;/artifactId&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+  &lt;groupId&gt;io.zipkin.reporter2&lt;/groupId&gt;
+  &lt;artifactId&gt;zipkin-reporter-brave&lt;/artifactId&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+  &lt;groupId&gt;io.micrometer&lt;/groupId&gt;
+  &lt;artifactId&gt;micrometer-registry-prometheus&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+<p>注意：Spring AI 的 starter（OpenAI / Ollama 等）你项目里已经引了，不需要为可观测性额外加东西——埋点是自动装配的。</p>
+
+<h3>5.2 配置</h3>
+<pre><code>spring:
+  application:
+    name: rag-core
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  metrics:
+    tags:
+      application: ${spring.application.name}
+  tracing:
+    sampling:
+      probability: 1.0
+  zipkin:
+    tracing:
+      endpoint: http://localhost:9411/api/v2/spans</code></pre>
+<p><strong>采样率（sampling probability）</strong>指"每 100 条链路抽几条上报"。生产环境通常 0.1 甚至更低，学习期设 1.0 保证每条都能看到。</p>
+
+<h3>5.3 起一个 Zipkin（一条命令）</h3>
+<pre><code>docker run -d --name zipkin -p 9411:9411 openzipkin/zipkin:latest
+# 浏览器打开 http://localhost:9411 即为 Zipkin 控制台</code></pre>
+
+<h3>5.4 自定义一个业务 span（可选但推荐）</h3>
+<p>框架埋点覆盖了模型与向量库，但"这次问答属于哪个租户、问题有多长"这类业务信息需要你自己加。用 Observation API 包住业务方法即可：</p>
+<pre><code>@RestController
+public class RagController {
+
+    private final ChatClient chatClient;
+    private final ObservationRegistry registry;
+
+    public RagController(ChatClient.Builder builder, ObservationRegistry registry) {
+        this.registry = registry;
+        this.chatClient = builder.build();
+    }
+
+    @GetMapping("/api/rag/answer")
+    public String answer(@RequestParam String q) {
+        Observation obs = Observation.createNotStarted("rag.answer", registry)
+                .lowCardinalityKeyValue("tenant.tier", "free")
+                .highCardinalityKeyValue("question.length", String.valueOf(q.length()));
+        return obs.observe(() -&gt; chatClient.prompt().user(q).call().content());
+    }
+}</code></pre>
+<p>注意两点：<code>lowCardinalityKeyValue</code> 会进指标标签，取值必须少；<code>highCardinalityKeyValue</code> 只进 trace，放长文本/ID 才安全。</p>
+
+<h2>六、项目 1 的跨服务串联：网关 → RAG → LLM</h2>
+<p>项目 1 微服务化后，一次请求要经过 Gateway（统一路由/限流）→ rag-core（检索+生成）→ LLM（外部 HTTP）。链路能串起来的前提是每一跳都传 <code>traceparent</code>：</p>
+<ul>
+<li><strong>Gateway 与业务服务之间</strong>：Spring Cloud Gateway 基于 WebFlux，Boot 的 tracing 自动装配会读写 <code>traceparent</code>，无需手写；</li>
+<li><strong>业务服务与 LLM 之间</strong>：Spring AI 的 HTTP 层（镜像明确写明）会"on the wire"传播 <code>traceparent</code> 到 AI 网关、代理与 OpenAI 兼容推理服务；</li>
+<li><strong>业务服务与向量库之间</strong>：<code>db.vector.client.operation</code> 自动成为 rag-core span 的子节点。</li>
+</ul>
+<p>于是 Zipkin 里应看到这样的嵌套：<code>GET /api/rag/answer</code> → <code>spring.ai.chat.client</code> → <code>gen_ai.client.operation</code> → <code>okhttp.requests</code>（HTTP 层），旁边并列一条 <code>db.vector.client.operation</code>。把这条链路截图存进项目 README，就是"项目 1 微服务化改造完成"的可观测证据。</p>
+
+<div class="tip">面试追问："你怎么区分一次慢请求是检索慢还是模型慢？"标准答法：看同一条 trace 里 <code>db.vector.client.operation</code> 与 <code>gen_ai.client.operation</code> 两个 span 的耗时占比；再看 <code>gen_ai.usage.input_tokens</code> 是否异常大（上下文组装失控）。这就是"指标看趋势、链路看个案"的分工。</div>
+
+<h2>七、流式调用为什么 span 会断链（必考细节）</h2>
+<p>镜像原文说得很直白：同步调用时，HTTP 层的 <code>okhttp.requests</code> span 正确嵌套在 <code>gen_ai.client.operation</code> 之下；<strong>流式调用时 HTTP span 仍会被记录，但不会挂在模型 span 下面</strong>——因为 SDK 的异步流式路径在调用 Spring AI 的 HTTP 客户端前会切到 <code>ForkJoinPool.commonPool()</code>，线程一换，调用线程上的 Observation 上下文就丢了。</p>
+<p>桥接一下：这等价于你在 Spring 里用 <code>@Async</code> 把任务丢进线程池后，<code>ThreadLocal</code> 里的用户上下文消失——同一个道理，trace 上下文默认也存线程本地。ForkJoinPool 是 JDK 的并行计算线程池，公共池 <code>commonPool()</code> 是所有未指定线程池的并行流攒在一起用的"大锅饭"。</p>
+<h3>7.1 规避手段（按代价从低到高）</h3>
+<ul>
+<li><strong>接受断链，用业务键关联</strong>：流式场景下给 span 打上 <code>conversation.id</code>（镜像中 <code>spring.ai.chat.client.conversation.id</code> 即为此设计），按会话维度聚合排障，成本最低；</li>
+<li><strong>在订阅端补一个 span</strong>：在 Flux 的 <code>doOnSubscribe</code> / <code>doFinally</code> 里开启新 span 记录首 Token 时间（TTFT）与总时长，用业务代码补回时序信息；</li>
+<li><strong>手动传递上下文</strong>：用 Micrometer 的上下文快照（<code>ContextSnapshot</code>）把调用线程的 Observation 上下文捕获后，在响应式线程里恢复——能修复嵌套，但要侵入业务代码，只在必须完整链路时使用；</li>
+<li><strong>改同步链路做关键节点埋点</strong>：把"鉴权/检索/组装"这类真正耗时的同步节点单独埋 span，LLM 流式段只记首 Token 与总时长。</li>
+</ul>
+<p>回答时一定要说清"原因"（ForkJoinPool 边界丢上下文）而不是只报现象，这是区分"用过"和"懂了"的点。</p>
+
+<h2>八、验证清单与常见坑</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>验证项</th><th>命令 / 操作</th><th>期望结果</th></tr></thead>
+<tbody>
+<tr><td>指标已暴露</td><td><code>curl localhost:8080/actuator/metrics</code></td><td>返回列表含 <code>gen_ai.client.operation</code>、<code>gen_ai.client.token.usage</code></td></tr>
+<tr><td>Token 计数</td><td><code>curl localhost:8080/actuator/metrics/gen_ai.client.token.usage</code></td><td><code>COUNT</code> 与 <code>TOTAL</code> 非零，且标签含 input/output</td></tr>
+<tr><td>Prometheus 文本</td><td><code>curl localhost:8080/actuator/prometheus | grep gen_ai</code></td><td>看到 <code>gen_ai_client_token_usage_total</code></td></tr>
+<tr><td>链路完整</td><td>Zipkin 控制台搜索 service=rag-core</td><td>一条 trace 内 span 嵌套正确、无孤立 HTTP span（同步场景）</td></tr>
+<tr><td>跨服务</td><td>从 Gateway 入口发起请求</td><td>同一 traceId 贯穿 gateway 与 rag-core 两个服务名</td></tr>
+</tbody>
+</table>
+</div>
+<p>常见坑：①只加 <code>micrometer-tracing-bridge-brave</code> 不加 reporter，指标有、链路不上报；②采样率设为 0，Zipkin 空空如也；③把 prompt 内容塞进低基数标签，Prometheus 序列爆炸；④以为流式断了就是配置错，其实是框架已知边界。</p>
+
+<h2>九、60 秒口述稿（面试直接用）</h2>
+<p>"我给项目 1 接的是 Spring AI 原生 Observation 埋点，没有自己写拦截器。它基于 OpenTelemetry GenAI 语义约定，自动产出两类东西：指标侧是 <code>gen_ai.client.operation</code> 的延迟与 <code>gen_ai.client.token.usage</code> 的 Token 计数，链路侧是 chat-client、chat-model、向量库、工具调用逐层 span。设计上低基数键同时进指标和链路，高基数键只进链路，避免 Prometheus 基数爆炸。</p>
+<p>跨服务靠 W3C 的 <code>traceparent</code> 传播，Spring AI 的 HTTP 层会把它带到 AI 网关和推理服务，所以网关到 RAG 到模型是一条完整链路。唯一要注意的是流式调用：SDK 进流式分支会切到 ForkJoinPool，线程上下文丢失，HTTP span 不会挂在模型 span 下——我在业务侧用会话 ID 关联，并在订阅端补首 Token 与总时长，规避这个断链。"</p>
+
+<h2>📝 术语表</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>术语</th><th>一句话解释</th></tr></thead>
+<tbody>
+<tr><td>Metric（指标）</td><td>可聚合的数字视图（次数/耗时/Token 量），便宜但看不到单次请求细节</td></tr>
+<tr><td>Trace（链路）</td><td>一次请求从进门到返回的完整调用树，共享一个 traceId</td></tr>
+<tr><td>Span（跨度）</td><td>链路树上的一个节点，代表一段工作，有独立 spanId 与父子关系</td></tr>
+<tr><td>Observation API</td><td>Micrometer 的统一埋点门面，一次代码同时产出指标与 span</td></tr>
+<tr><td>低基数 / 高基数键</td><td>取值种类少 / 多；低基数进指标+链路，高基数只进链路</td></tr>
+<tr><td>traceparent</td><td>W3C Trace Context 定义的 HTTP 头，跨进程传递链路身份的"接力棒"</td></tr>
+<tr><td>W3C Trace Context</td><td>跨服务链路传播的国际标准，定义 traceparent 头格式</td></tr>
+<tr><td>OpenTelemetry</td><td>可观测性行业事实规范（指标/链路/日志统一语义）</td></tr>
+<tr><td>Zipkin / Tempo</td><td>开源链路存储与展示系统，用于看 trace 瀑布图</td></tr>
+<tr><td>Brave</td><td>Spring Boot 默认集成的埋点实现库，配合 Zipkin reporter 使用</td></tr>
+<tr><td>采样率</td><td>每 100 条链路抽多少条上报，生产通常远低于 1.0</td></tr>
+<tr><td>Counter / Timer / Gauge</td><td>只增计数器 / 计时器 / 瞬时值三类基础指标</td></tr>
+<tr><td>PromQL</td><td>Prometheus 的查询语言，用于算速率与分位延迟</td></tr>
+<tr><td>ForkJoinPool</td><td>JDK 并行计算线程池，流式 SDK 在此切线程导致链路上下文丢失</td></tr>
+<tr><td>TTFT</td><td>首 Token 时间，流式体验的核心指标</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>教程来源</h2>
+<ol class="src">
+<li>Spring AI Observability 官方文档（本地镜像 docs/springai-official/observability/index.md，aligned 2.0.1）: https://docs.spring.io/spring-ai/reference/observability/index.html</li>
+<li>Spring AI OpenAI Chat 文档（Observability 小节）: https://docs.spring.io/spring-ai/reference/api/chat/openai-chat.html</li>
+<li>Spring Boot Actuator Metrics 参考: https://docs.spring.io/spring-boot/reference/actuator/metrics.html</li>
+<li>Spring Boot Tracing 参考: https://docs.spring.io/spring-boot/reference/actuator/tracing.html</li>
+<li>Micrometer Tracing 官方文档: https://docs.micrometer.io/tracing/reference/</li>
+<li>Micrometer 指标命名规范: https://docs.micrometer.io/micrometer/reference/concepts/naming.html</li>
+<li>OpenTelemetry GenAI 语义约定: https://opentelemetry.io/docs/specs/semconv/gen-ai/</li>
+<li>Zipkin 快速开始: https://zipkin.io/pages/quickstart.html</li>
+<li>Grafana Tempo 文档（链路后端替代方案）: https://grafana.com/docs/tempo/latest/</li>
+<li>GTyingzi/spring-ai-tutorial（路线图推荐项目，含 observation 模块）: https://github.com/GTyingzi/spring-ai-tutorial</li>
+<li>however-yir/knowledgeops-agent（路线图推荐生产级参考项目，含多租户与可观测）: https://github.com/however-yir/knowledgeops-agent</li>
+<li>spring-ai-alibaba/examples（路线图推荐 Spring AI Alibaba 官方示例，含 Observability）: https://github.com/alibaba/spring-ai-alibaba</li>
+</ol>
+
+<footer>Phase 2 · 专属融合教程 · 2026-12-04 生成 · 工程化补齐（验收映射5）</footer>
+
+</div>
+</body>
+</html>

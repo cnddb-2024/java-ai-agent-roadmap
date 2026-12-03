@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Agent Loop 可靠性治理口述自测：死循环防护三方法 + 三层根因与收敛方案（Phase2 验收映射4 上）</title>
+<style>
+:root {
+  --bg: #fafaf7;
+  --bg2: #f3f1ea;
+  --ink: #1a1a1a;
+  --muted: #6b6b6b;
+  --accent: #b8860b;
+  --accent2: #2c3e50;
+  --rule: #e0ddd3;
+  --code-bg: #1c2128;
+  --code-ink: #e6edf3;
+}
+* { box-sizing: border-box; }
+body {
+  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.7;
+  margin: 0;
+  padding: 0;
+}
+.container { max-width: 880px; margin: 0 auto; padding: 48px 32px 80px; }
+.hero { border-left: 4px solid var(--accent); padding: 8px 0 8px 20px; margin-bottom: 40px; }
+.hero .phase { color: var(--accent); font-weight: 600; font-size: 0.9rem; letter-spacing: 0.05em; text-transform: uppercase; }
+.hero h1 { font-size: 1.85rem; margin: 8px 0 12px; line-height: 1.3; }
+.hero .meta { color: var(--muted); font-size: 0.92rem; }
+.hero .meta strong { color: var(--ink); }
+h2 { font-size: 1.3rem; margin-top: 44px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
+h3 { font-size: 1.08rem; margin-top: 28px; color: var(--accent2); }
+p { margin: 12px 0; }
+ul, ol { padding-left: 24px; }
+li { margin: 6px 0; }
+code {
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  background: var(--bg2);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+pre {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  padding: 18px 20px;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 16px 0;
+}
+pre code {
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  white-space: pre;
+  display: block;
+}
+table { border-collapse: collapse; margin: 16px 0; font-size: 0.92rem; width: 100%; }
+th, td { border: 1px solid var(--rule); padding: 10px 12px; text-align: left; white-space: nowrap; }
+th { background: var(--bg2); font-weight: 600; }
+.table-wrap { overflow-x: auto; margin: 16px 0; -webkit-overflow-scrolling: touch; }
+.table-wrap table { margin: 0; min-width: max-content; }
+.tip { background: var(--bg2); border-left: 3px solid var(--accent); padding: 12px 16px; border-radius: 0 6px 6px 0; margin: 16px 0; font-size: 0.94rem; }
+.src li { margin: 8px 0; font-size: 0.9rem; }
+.src a { color: var(--accent2); word-break: break-all; }
+footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="hero">
+<div class="phase">Phase 2 · 验收映射4（上）· 口述自测</div>
+<h1>Agent Loop 可靠性治理口述自测：死循环防护三方法 + 三层根因与收敛方案（Phase2 验收映射4 上）</h1>
+<div class="meta">总预估时长 <strong>45 min</strong>：三层根因 15min / 三防护方法 12min / 收敛方案对比 10min / 对照代码与口述 8min ｜ 用法：先合上资料自答，再逐条对答案</div>
+</div>
+
+<h2>一、这份自测怎么用</h2>
+<p>这是 Phase 2 验收标准第 1 条「能讲 Agent 死循环防护三方法」的自查项。它<strong>不是教程</strong>，是一份"合上资料也能讲"的口述训练稿。建议顺序：先看第二节的评分卡自己录音答一遍，再往下读标准答案，最后回到第六节对照你 ReAct 实战的代码找出缺口。</p>
+<p>Agent Loop（智能体循环）指模型"思考 → 调工具 → 观察结果 → 再思考"的反复循环，直到给出最终答案。ReAct 就是这类循环最典型的实现。死循环不是"代码写错了"，而是这个循环缺少收敛条件——模型永远觉得"信息还不够"，于是无限调工具。</p>
+
+<h3>1.1 自评评分卡（每项 0-2 分，满分 14）</h3>
+<div class="table-wrap">
+<table>
+<thead><tr><th>#</th><th>口述项</th><th>自评</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>能说出三层根因（Prompt 层 / 工具设计层 / 框架层）并各举一例</td><td>__</td></tr>
+<tr><td>2</td><td>能说出三防护方法（最大步数 / Token 预算 / 单步超时 + 全局 deadline）</td><td>__</td></tr>
+<tr><td>3</td><td>能说清每种防护方法的局限（为什么单独用都不够）</td><td>__</td></tr>
+<tr><td>4</td><td>能区分瞬时错误与永久错误，并给出不同处理策略</td><td>__</td></tr>
+<tr><td>5</td><td>能对比三种收敛方案（收敛式 Prompt / 信息增益门控 / 结构化输出强制收敛）</td><td>__</td></tr>
+<tr><td>6</td><td>能指出自己 ReAct 实战代码已覆盖与缺失的防护项</td><td>__</td></tr>
+<tr><td>7</td><td>能给出一个线上死循环的真实归因路径（指标 → 链路 → 日志）</td><td>__</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>二、三层根因：为什么会死循环</h2>
+<h3>2.1 Prompt 层：缺少收敛信号</h3>
+<p>系统提示词只告诉模型"你可以使用工具"，却没告诉它"什么时候该停"。模型没有"我已经够了"的判断依据，就会一直试探。典型症状：同一工具被连续调用、参数几乎不变，模型每次都说"再确认一下"。</p>
+<p>桥接一下：这就像给新人一个明确任务却不给验收标准——他会不停来问"这样行吗"，因为他不知道什么叫完成。</p>
+
+<h3>2.2 工具设计层：工具无法判断"搜够了"</h3>
+<p>工具只返回结果，不返回"质量信号"。比如 <code>searchDocs(query)</code> 永远返回 top-5，哪怕这 5 条完全不相关，模型就会换个说法再搜一次、再搜一次。反过来，如果工具能返回相关性分数或"无结果"的明确语义，模型就有停止依据。</p>
+<p>另一个常见坑：工具描述（description）含糊，模型不知道工具的适用边界，于是拿检索工具当计算器用，反复试错。</p>
+
+<h3>2.3 框架层：<code>max_iterations</code> 只是硬上限</h3>
+<p>Spring AI 的 Tool Calling 循环里，框架提供的最大迭代次数（<code>max_iterations</code> 之类）本质是"保险丝"——它只保证进程不会真的无限跑，但不能让结果变好：到了上限往往直接抛异常或返回半成品，用户拿到的是失败而不是答案。把"硬上限"当成"可靠性方案"是面试最常见的扣分点。</p>
+
+<div class="tip">一句话总结三层根因：<strong>Prompt 层不知道怎么停，工具层看不出该不该停，框架层只能强行停。</strong>三句话说完，面试官就知道你真踩过坑。</div>
+
+<h2>三、三防护方法（必背）</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>防护</th><th>做法</th><th>拦住什么</th><th>局限</th></tr></thead>
+<tbody>
+<tr><td>最大步数硬上限</td><td>循环计数器超过 N（如 8-10 步）强制终止并返回已得结果</td><td>无限循环本身</td><td>只能止损不能收敛；N 太小会误杀正常多步任务，N 太大会浪费成本</td></tr>
+<tr><td>Token / 费用预算</td><td>累计 input+output token 超过预算（如 50k）即终止</td><td>上下文爆炸与成本失控</td><td>无法阻止"步数少但每步超长"的浪费；预算值需要按业务标定</td></tr>
+<tr><td>单步超时 + 全局 deadline</td><td>每次工具调用设超时（如 5s），整条任务设总时限（如 30s）</td><td>慢工具拖死循环、用户等待过久</td><td>对"很快但无意义"的循环无效；超时阈值依赖下游 SLA</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>3.1 三者是"止损层"，不是"收敛层"</h3>
+<p>必须强调这一点：三个防护方法都只保证"不会无限跑"，不保证"能给出正确答案"。真正的可靠性 = 止损层（三防护）+ 收敛层（下面第五节的三种方案）。面试官问"三方法够不够"，标准回答是"不够，它们只兜底，收敛要靠 Prompt 与工具设计"。</p>
+
+<h3>3.2 最小可运行示例：把三防护写进循环</h3>
+<p>下面用 Spring AI 的 <code>ChatClient</code> 风格伪代码展示治理骨架（真实项目里工具执行由框架托管，这里把控制逻辑显式化便于理解）：</p>
+<pre><code>public class GuardedAgentLoop {
+
+    private static final int MAX_STEPS = 8;
+    private static final int MAX_TOKENS = 50_000;
+    private static final Duration STEP_TIMEOUT = Duration.ofSeconds(5);
+    private static final Duration GLOBAL_DEADLINE = Duration.ofSeconds(30);
+
+    private final ChatClient chatClient;
+
+    public GuardedAgentLoop(ChatClient chatClient) {
+        this.chatClient = chatClient;
+    }
+
+    public String run(String userGoal) {
+        long start = System.currentTimeMillis();
+        int steps = 0;
+        int tokensUsed = 0;
+
+        while (true) {
+            // 防护 1：最大步数
+            if (steps++ &gt;= MAX_STEPS) {
+                return "已达到最大步数上限，以下是目前掌握的信息，请人工确认。";
+            }
+            // 防护 2：Token 预算
+            if (tokensUsed &gt;= MAX_TOKENS) {
+                return "已达到 Token 预算上限，已停止继续检索。";
+            }
+            // 防护 3：全局 deadline
+            if (System.currentTimeMillis() - start &gt; GLOBAL_DEADLINE.toMillis()) {
+                return "任务超时，请缩小问题范围后重试。";
+            }
+
+            ChatResponse response = chatClient.prompt()
+                    .user(userGoal)
+                    .call()
+                    .chatResponse();
+
+            tokensUsed += response.getMetadata().getUsage().getTotalTokens();
+            if (!response.hasToolCalls()) {
+                return response.getResult().getOutput().getText();
+            }
+
+            // 单步超时：工具调用必须带 deadline，超时按"瞬时失败"处理
+            executeToolsWithTimeout(response.getToolCalls(), STEP_TIMEOUT);
+        }
+    }
+
+    private void executeToolsWithTimeout(List&lt;ToolCall&gt; calls, Duration timeout) {
+        for (ToolCall call : calls) {
+            CompletableFuture.supplyAsync(() -&gt; dispatch(call))
+                    .orTimeout(timeout.toMillis(), TimeUnit.MILLISECONDS)
+                    .exceptionally(ex -&gt; ToolResult.failure(call.id(), "TIMEOUT"));
+        }
+    }
+
+    private ToolResult dispatch(ToolCall call) {
+        return ToolResult.success("placeholder");
+    }
+}</code></pre>
+<p>注意 <code>orTimeout</code> 的兜底返回的是<strong>结构化失败结果</strong>而不是抛异常——这一点很重要：异常会中断循环，结构化失败能让模型自己改策略（见第四节）。</p>
+
+<h2>四、工具失败分类：别把所有错误都当"重试"</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>错误类型</th><th>例子</th><th>正确处理</th><th>错误处理（反面）</th></tr></thead>
+<tbody>
+<tr><td>瞬时错误</td><td>下游 503、网络抖动、超时</td><td>有限次重试 + 指数退避（1s/2s/4s）</td><td>无限重试，或立刻放弃</td></tr>
+<tr><td>参数错误</td><td>JSON Schema 校验失败、缺必填字段</td><td>把校验错误回喂模型让它改参数（最多 2 次）</td><td>原样重试同样参数（必然再失败）</td></tr>
+<tr><td>权限 / 业务错误</td><td>401、403、资源不存在</td><td>不重试，直接降级或终止并说明原因</td><td>反复重试浪费步数与费用</td></tr>
+<tr><td>空结果</td><td>检索无命中</td><td>返回"未找到证据"的明确语义，促使模型换策略或拒答</td><td>返回空字符串，模型误以为工具坏了而重试</td></tr>
+</tbody>
+</table>
+</div>
+<p>桥接一下：这就是你在 Java 里处理 HTTP 调用的老经验——<code>4xx</code> 重试无意义，<code>5xx</code> 与超时才值得退避重试。Agent 工具调用完全同理，只是"重试决策"部分交给了模型，所以你要把错误分类信息清楚地传给它。</p>
+
+<h2>五、三种收敛方案（区分适用场景）</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>方案</th><th>机制</th><th>适用场景</th><th>代价</th></tr></thead>
+<tbody>
+<tr><td>收敛式 Prompt</td><td>系统提示词明确"最多检索 2 次；证据足够即作答；无证据则拒答"</td><td>任务边界清晰、步数可预估（如客服问答）</td><td>对开放任务过于死板；提示词需要反复调</td></tr>
+<tr><td>信息增益门控</td><td>比较相邻两轮检索结果的重合度/新增信息量，增益低于阈值即强制收敛</td><td>检索型 Agent、研究型任务</td><td>需要额外计算（相似度/去重），阈值难标定</td></tr>
+<tr><td>结构化输出强制收敛</td><td>要求模型最终必须输出固定 Schema（answer + evidence + done 标志），无 done 不允许继续调工具</td><td>需要确定性产出的生产系统</td><td>约束过强可能牺牲灵活性；Schema 设计成本</td></tr>
+</tbody>
+</table>
+</div>
+<p>选型建议：客服类先上"收敛式 Prompt + 结构化输出"，成本最低见效最快；研究/检索类补"信息增益门控"；三者可以叠加，叠加顺序是先 Prompt、再 Schema、最后门控。</p>
+
+<h2>六、对照你的 ReAct 实战代码：自查清单</h2>
+<p>打开 <code>assignments/2026-12-01/react-agent-tool-calling-loop/</code> 的代码，逐项打勾：</p>
+<ul>
+<li>[ ] 循环有显式计数器，超过 N 步返回"部分结果"而不是抛异常；</li>
+<li>[ ] 累计 Token 有预算判断，且预算值写在配置里而不是硬编码；</li>
+<li>[ ] 工具调用有单步超时，全任务有全局 deadline；</li>
+<li>[ ] 工具失败按瞬时/参数/权限/空结果四类分别处理，并回喂结构化错误；</li>
+<li>[ ] 系统提示词含"何时停止"的明确指令；</li>
+<li>[ ] 有指标可观测：平均步数、工具错误率、循环触发率、P95 耗时。</li>
+</ul>
+<p>典型缺口：只有最大步数（框架默认），没有 Token 预算与全局 deadline；工具异常直接抛出导致整条链路 500；提示词里没有停止条件。把缺的三项补上，这道验收题就闭环了。</p>
+
+<h2>七、口述模板</h2>
+<h3>7.1 60 秒版</h3>
+<p>"Agent 死循环的根因分三层：Prompt 层没给停止条件，模型不知道什么时候算够了；工具设计层只返回结果不给质量信号，模型看不出该不该停；框架层的最大迭代次数只是硬上限，到点抛异常，用户拿到的是失败不是答案。</p>
+<p>防护有老三样：最大步数、Token 与费用预算、单步超时加全局 deadline。但它们都只是止损，不解决收敛。真正收敛要靠三招：收敛式 Prompt 写清停止条件、信息增益门控在新增信息不足时强制结束、结构化输出用 done 标志约束模型必须给结论。我的 ReAct 实战里最大步数和单步超时有了，Token 预算和结构化收敛是补上的缺口。"</p>
+<h3>7.2 高频追问</h3>
+<div class="table-wrap">
+<table>
+<thead><tr><th>追问</th><th>回答要点</th></tr></thead>
+<tbody>
+<tr><td>最大步数设多少？</td><td>按任务 P95 步数上浮 50%，客服类 5-8 步，研究类 10-15 步；关键是有指标支撑而非拍脑袋</td></tr>
+<tr><td>超时了返回什么？</td><td>返回已获证据 + 明确"未完成"语义，让上游决定重试或人工接管，不能返回空</td></tr>
+<tr><td>怎么发现线上在死循环？</td><td>看平均步数与循环触发率指标突增，再用 trace 定位是哪个工具反复被调，最后看工具返回是否为空/低相关</td></tr>
+<tr><td>ReAct 和 Plan-Execute 谁更容易死循环？</td><td>ReAct 每步重新规划更灵活但更易绕圈；P&amp;E 一次规划后执行，循环风险低但执行偏差难纠，需 Replan 机制</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>📝 术语表</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>术语</th><th>一句话解释</th></tr></thead>
+<tbody>
+<tr><td>Agent Loop（智能体循环）</td><td>模型"思考→调工具→观察→再思考"的反复循环，直到收敛</td></tr>
+<tr><td>ReAct</td><td>Reasoning + Acting，边想边调工具的最典型循环范式</td></tr>
+<tr><td>死循环 / 不收敛</td><td>模型反复调用工具却不推进结论，成本与延迟无限增长</td></tr>
+<tr><td>最大步数上限</td><td>循环计数器达到 N 即强制终止的保险丝</td></tr>
+<tr><td>Token 预算</td><td>对单任务累计 Token 设上限，防上下文与费用爆炸</td></tr>
+<tr><td>全局 deadline</td><td>整条任务的总时限，与单步超时配合使用</td></tr>
+<tr><td>信息增益门控</td><td>相邻两轮结果增量不足时强制收敛的判定机制</td></tr>
+<tr><td>结构化输出</td><td>要求模型按固定 Schema 输出（含 done 标志）以强制收敛</td></tr>
+<tr><td>瞬时错误</td><td>可重试的错误（5xx、超时、抖动），适合指数退避</td></tr>
+<tr><td>永久错误</td><td>重试无意义的错误（4xx、参数错、权限不足）</td></tr>
+<tr><td>指数退避</td><td>重试间隔按指数增长，降低对故障下游的压力</td></tr>
+<tr><td>执行偏差</td><td>Plan-Execute 中执行阶段偏离原计划且难以自动纠正</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>教程来源</h2>
+<ol class="src">
+<li>ReAct 原始论文（Reasoning and Acting in Language Models）: https://arxiv.org/abs/2210.03629</li>
+<li>Plan-and-Solve 论文（Plan-Execute 范式来源）: https://arxiv.org/abs/2305.04091</li>
+<li>Spring AI Tool Calling 官方文档（本地镜像 docs/springai-official/api/tools.md）: https://docs.spring.io/spring-ai/reference/api/tools.html</li>
+<li>Spring AI ChatClient 官方文档（Advisor 与循环控制）: https://docs.spring.io/spring-ai/reference/api/chatclient.html</li>
+<li>Anthropic《Building effective agents》（何时用 Workflow、何时用 Agent）: https://www.anthropic.com/engineering/building-effective-agents</li>
+<li>OpenAI Function Calling 指南（工具描述与参数校验）: https://platform.openai.com/docs/guides/function-calling</li>
+<li>LangChain4j Agent 文档（AiServices 工具循环）: https://docs.langchain4j.dev/tutorials/tools</li>
+<li>however-yir/knowledgeops-agent（路线图推荐生产级参考项目）: https://github.com/however-yir/knowledgeops-agent</li>
+<li>langgraph4j（路线图推荐 Agent 编排框架，含状态机与断点）: https://github.com/langgraph4j/langgraph4j</li>
+</ol>
+
+<footer>Phase 2 · 专属融合教程 · 2026-12-04 生成 · 验收映射4（口述自测）</footer>
+
+</div>
+</body>
+</html>
