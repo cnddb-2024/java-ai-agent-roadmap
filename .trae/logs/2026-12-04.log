@@ -1,0 +1,95 @@
+# 每日维护日志 · 2026-12-04（手动提前执行，按明日任务口径运行）
+
+- 运行时间：北京时间 2026-12-03 晚手动提前执行，TODAY 取 2026-12-04（用户指示"当成明天早上的任务"）
+- DAY_NUM=129（2026-07-29 起算）｜ PHASE=2（snapshot.current_phase，任务驱动）
+- 时间戳：TODAY_TS=1796342400000 / TOMORROW_TS=1796428800000 / DAY_AFTER_TS=1796515200000
+- MODE=knowledge ｜ active_project=null
+
+## 步骤 1-2 拉取与日志目录
+- git clone roadmap-repo 成功；mkdir -p .trae/logs 成功；分支 main，起始 HEAD=2aa3157（2026-12-03 每日维护）
+
+## 步骤 3 初始化
+- TODAY=2026-12-04 / DAY_NUM=129 / PHASE=2（读 .trae/snapshot.json 顶层 current_phase，未走迁移兜底）
+- 3.6 模式初始化：.trae/study_mode.json 正常存在，mode=knowledge，项目注册表 3 项（project-0=deprecated、project-1=pending、project-2=draft）
+
+## 步骤 4 飞书鉴权
+- `lark-cli auth status` 不支持（凭证由环境外部注入，非交互式），但 `lark-cli task tasklists list --as user` 实测成功（ok=true, identity=user），判定飞书可用，继续执行
+
+## 步骤 5 反馈层
+- 5.1 java-ai-agent-roadmap.html 的 today-marker：第 128 天 → 第 129 天（Phase 2 · 第 129 天 · 任务驱动）
+- 5.2 charts.js __RADAR_GAP__.me：[88,54,67,47,69,73,64] → [88,54,69,52,72,73,64]（本次新完成 3 个任务：SpringCloud 微服务基础 + 项目1 微服务化改造 → 分布式中间件 +5；流式 SSE+令牌桶 + 项目1 改造 → 工程化 +3；流式 SSE → Spring AI +2）
+- 5.3 charts.js __RADAR_DAILY__：[80,50,55,70,25,43] → [80,55,60,75,30,50]（基于 assignments 近 7 天完成情况滚动）
+
+## 步骤 6 采集与对比（不保存 snapshot）
+- 6.1 清单"Java AI Agent 转型学习计划" guid=5a08bfe3-e67f-49d7-9a33-f5681f22648d（名称查找命中，与缓存一致）
+- 6.2 飞书任务总数 55，未完成 4（completed_at=0）
+- 6.3 assignments/ 最近目录：2026-12-01（2 篇）、2026-12-02（2 篇）、2026-12-03（2 篇）
+- 6.4 diff：NEW_DONE=3（f6ff9605 项目1 微服务化改造、ff5b5d22 流式 SSE+令牌桶、0fa7ef57 SpringCloud 微服务基础）；VANISHED=0；NEW_APPEARED=0
+- 6.5 描述补写：4 个活跃任务 description 均非空（822/750/686/1194 字符），无需补写；注：列表 API 不返回 description，已用 task tasks get 逐个核查
+
+## 步骤 7 滑动窗口（MODE=knowledge）
+- 7.0 模式判定（唯一入口）：MODE=knowledge，候选 project-1-smart-customer-service（status=pending，phase=2 <= PHASE=2）。前置逐项（关键词匹配）：
+  1. 意图路由（SpringCloud 微服务）：0fa7ef57 已完成 ✓
+  2. 多轮记忆（Redis 会话记忆与缓存）：4642a9f0 已完成 ✓
+  3. 流式（流式输出 SSE/令牌桶限流）：ff5b5d22 已完成 ✓
+  4. 工具调用（ReAct Agent 实战）：084bb411 已完成 ✓
+  5. MCP（MCP 协议实战）：a63ae1ea 已完成 ✓
+  6. 异步（RabbitMQ 异步文档入库）：c3902111 已完成 ✓
+  7. 追踪（Micrometer 全链路追踪）：2544e132 为 Phase0 基础可观测任务已完成，但 0ed5d4f8「Micrometer 全链路追踪实战」仍为活跃未完成 → 同主题存在活跃任务，判定不满足 ✗
+  → 6/7 满足，前置未齐 → 维持 knowledge，未切入 project
+- 7.1 N=4（dba52801、237c9f92、c7db1a93、0ed5d4f8），G=max(0,9-4)=5
+- 7.3 拆解：Phase 2 核心内容与验收映射任务【已全部拆解】（SpringCloud/OpenFeign、Redis、RabbitMQ、ReAct、Plan-Execute、Multi-Agent、MCP Server、流式 SSE、令牌桶、Micrometer、项目1 微服务化、口述自测×2、决策日志#04），无未覆盖知识点；按 task-generation.md 原则 5「有多少创建多少，不凑数」+ 与 2026-12-03 判定保持一致，新拆解任务=0，不新增（避免因凑数延后 project-1 前置闭环与实战触发）
+- 7.3.6 Phase 门控：当前 Phase 2 仍有 4 个未完成任务 + 智能客服项目未启动 → 不推进，current_phase 保持 2
+- 7.5 窗口锚定（按 snapshot.created_at 升序，无条件重写 due，全部 patch ok=True）：
+  - 今天 2026-12-04：0ed5d4f8 Micrometer 全链路追踪（原 12-03 逾期）、c7db1a93 技术决策日志#04、237c9f92 Agent Loop 口述自测
+  - 明天 2026-12-05：dba52801 Function Call 底层 + Agent vs Workflow 口述自测
+  - 后天 2026-12-06：无（活跃任务仅 4 个，不足 9 按规则不补充）
+  - 冻结：无（无第 10 个及以后任务）
+- 7.6 excluded.json 无变化（VANISHED=0）
+- 7.7 snapshot.json 保存：55 任务（guid/summary/due/created_at/completed/frozen），顶层 current_phase=2、phase_model=task_driven、updated=2026-12-04，未完成任务 4 个
+
+## 步骤 8 融合教程
+- 8.1 待处理列表：当天 due 3 个（0ed5d4f8、c7db1a93、237c9f92）；逾期未完成 0 个（0ed5d4f8 已并入今天）
+- 8.2 幂等检查（git fetch 确认 origin/main 无新提交，HEAD 与远程一致）：
+  - 0ed5d4f8 Micrometer：注册表未命中、assignments 无同 slug 文件 → 生成
+  - c7db1a93 决策日志#04：未命中 → 生成
+  - 237c9f92 Agent Loop 口述：未命中 → 生成
+- 8.3 生成（镜像先行 + 固定视觉模板 8.3 + 术语桥接）：
+  - assignments/2026-12-04/micrometer-observability-tracing/Micrometer-全链路追踪实战：Spring-AI-Observation-接入-gen_ai-指标-+-Trac.html（17KB，4 代码块/5 表格/11 来源；立项三问齐备，Spring AI 2.0.1 GA 基线；镜像 docs/springai-official/observability/index.md 实证 gen_ai.* 属性、gen_ai.client.token.usage、流式 ForkJoinPool 断链）
+  - assignments/2026-12-04/tech-decision-log-04-microservice-and-resilience/技术决策日志-#04：项目1-微服务拆分边界-+-熔断限流方案选型.html（11KB，2 代码块/4 表格/9 来源；含 ADR 正文与换 Sentinel 触发条件）
+  - assignments/2026-12-04/agent-loop-reliability-oral-test/Agent-Loop-可靠性治理口述自测：死循环防护三方法-+-三层根因与收敛方案（Phase2-验收映射4-上）.html（11KB，1 代码块/6 表格/9 来源；含评分卡与口述模板）
+  - 校验 11.0/11.1/11.2/11.3/11.4/11.6/11.7：三篇全部 PASS（表格包裹、无 span 泄漏、括号平衡、结构完整、来源≥5、模板配色无禁止元素）
+- 8.4 提交：196d5d5 feat(tutorial): 2026-12-04 生成3篇融合教程（含 term-whitelist.md 待观察组 +23 术语）→ push 成功
+- 8.5 上传飞书云盘：
+  - 新建 assignments/2026-12-04（WkImf8wCLlRlRvduRojcP2a6nLg）→ 三个 slug 目录：micrometer-observability-tracing（AeZdfGveYlxSpGdL6Vcc1czgnxe）、tech-decision-log-04-microservice-and-resilience（FziPf0Ac2lSX6Xd6T0ecSdCZnbM）、agent-loop-reliability-oral-test（Ku1cfsYS4lNxm4dV0yjc7YEfnOc），已写 feishu_drive_cache.json
+  - 上传：Micrometer 篇 file_token=KLsFbG1F3o3Lg6xzKwZcTpaunGc；决策日志篇 file_token=ZTgHb3OC7oX4FIxR0bOcbjoRn8g；Agent Loop 篇 file_token=JGPjbQFoho2ax0xTZM9cVglNn9W
+  - 注册表新增 3 条（feishu_url/feishu_file_token/feishu_folder_path/raw_url_status=unavailable_github_repo_404），commit → push 成功
+- 8.6 评论（单任务单命令，发送前查注册表无 feishu_comment_id）：
+  - 0ed5d4f8：comment_id=7715073280159272140 ✓
+  - c7db1a93：comment_id=7715073294252116991 ✓
+  - 237c9f92：comment_id=7715073308760214547 ✓
+  - 回写注册表 commit → push 成功
+- 8.7 本地预览：跳过（沙箱环境无 OpenPreview 工具，教程通过飞书云盘 URL 预览）
+- 8.8 无生成失败任务
+
+## 步骤 9 写回与兜底
+- 9.1 本日志已写入 .trae/logs/2026-12-04.log
+- 9.2 统一提交剩余变更（snapshot.json / feishu_tasks_raw.json / excluded.json 未变 / 日志 / HTML / charts.js）→ push main
+- 9.3 结果汇报见会话回复
+
+## study_mode.json 变更
+- 无（MODE=knowledge 维持；project-1 前置 6/7，仅剩 Micrometer 全链路追踪未完成）
+
+## 注册表变更明细
+- 新增：0ed5d4f8（micrometer-observability-tracing）、c7db1a93（tech-decision-log-04-microservice-and-resilience）、237c9f92（agent-loop-reliability-oral-test）
+- 回写：上述 3 条 feishu_comment_id
+- updated：2026-12-03 → 2026-12-04；entries 34 条
+
+## 提交记录（均推送成功）
+1. 196d5d5 feat(tutorial): 2026-12-04 生成3篇融合教程（Micrometer全链路追踪 / 决策日志#04 / Agent Loop口述自测）
+2. chore(registry): 2026-12-04 教程注册表更新（3 条新增+云盘目录缓存）
+3. chore(registry): 2026-12-04 回写教程评论 ID（3 条）
+4. chore(daily): 2026-12-04 每日维护
+
+## 结论
+本次运行成功：反馈层已更新；窗口锚定为今天 3 / 明天 1（活跃任务仅 4 个，按"不凑数"规则不新增）；Phase 2 门控未推进；3 篇新教程已生成、上传飞书云盘并评论送达。project-1 智能客服触发前置 6/7 满足，唯一剩余前置 = Micrometer 全链路追踪实战（今天到期）。
