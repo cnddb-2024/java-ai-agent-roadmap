@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-02",
+  "updated": "2026-12-04",
   "note": "飞书云盘目录 token 缓存。每次 lark-cli drive +create-folder 成功后立即把 folder_token 写入此文件,下次运行优先读此缓存避免重复创建。结构与 GitHub 仓库 assignments 目录树一致便于溯源。",
   "root": {
     "assignments": {
@@ -117,6 +117,24 @@
             "project1-gateway-circuitbreaker": {
               "folder_token": "A7YgfNUhUlWX1IdDZOKcUb1jngd",
               "url": "https://my.feishu.cn/drive/folder/A7YgfNUhUlWX1IdDZOKcUb1jngd"
+            }
+          }
+        },
+        "2026-12-04": {
+          "folder_token": "WkImf8wCLlRlRvduRojcP2a6nLg",
+          "url": "https://my.feishu.cn/drive/folder/WkImf8wCLlRlRvduRojcP2a6nLg",
+          "slug_dirs": {
+            "micrometer-observability-tracing": {
+              "folder_token": "AeZdfGveYlxSpGdL6Vcc1czgnxe",
+              "url": "https://my.feishu.cn/drive/folder/AeZdfGveYlxSpGdL6Vcc1czgnxe"
+            },
+            "tech-decision-log-04-microservice-and-resilience": {
+              "folder_token": "FziPf0Ac2lSX6Xd6T0ecSdCZnbM",
+              "url": "https://my.feishu.cn/drive/folder/FziPf0Ac2lSX6Xd6T0ecSdCZnbM"
+            },
+            "agent-loop-reliability-oral-test": {
+              "folder_token": "Ku1cfsYS4lNxm4dV0yjc7YEfnOc",
+              "url": "https://my.feishu.cn/drive/folder/Ku1cfsYS4lNxm4dV0yjc7YEfnOc"
             }
           }
         }

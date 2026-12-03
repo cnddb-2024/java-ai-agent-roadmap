@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-03",
+  "updated": "2026-12-04",
   "entries": {
     "fe5fd757-cd63-4848-bafb-3e39cd001cee": {
       "summary": "Rerank 重排序实战：Cohere Rerank / bge-reranker 接入 + 召回排序优化与延迟代价评估",
@@ -347,6 +347,36 @@
       "feishu_folder_path": "assignments/2026-12-03/project1-gateway-circuitbreaker/",
       "generated_at": "2026-12-03",
       "feishu_comment_id": "7714845565902195707"
+    },
+    "0ed5d4f8-9496-4da4-8c06-fbd29cea46dc": {
+      "summary": "Micrometer 全链路追踪实战：Spring AI Observation 接入 gen_ai 指标 + Trace 跨服务串联追踪 LLM 调用链（Phase2 工程化补齐，验收映射5）",
+      "slug": "micrometer-observability-tracing",
+      "tutorial_path": "assignments/2026-12-04/micrometer-observability-tracing/Micrometer-全链路追踪实战：Spring-AI-Observation-接入-gen_ai-指标-+-Trac.html",
+      "feishu_url": "https://my.feishu.cn/file/KLsFbG1F3o3Lg6xzKwZcTpaunGc",
+      "feishu_file_token": "KLsFbG1F3o3Lg6xzKwZcTpaunGc",
+      "feishu_folder_path": "assignments/2026-12-04/micrometer-observability-tracing",
+      "raw_url_status": "unavailable_github_repo_404",
+      "generated_at": "2026-12-04"
+    },
+    "c7db1a93-5ed8-4a31-bfb7-0b04d35b607c": {
+      "summary": "技术决策日志 #04：项目1 微服务拆分边界 + 熔断限流方案选型（Gateway+Resilience4j vs Sentinel，贯穿线）",
+      "slug": "tech-decision-log-04-microservice-and-resilience",
+      "tutorial_path": "assignments/2026-12-04/tech-decision-log-04-microservice-and-resilience/技术决策日志-#04：项目1-微服务拆分边界-+-熔断限流方案选型.html",
+      "feishu_url": "https://my.feishu.cn/file/ZTgHb3OC7oX4FIxR0bOcbjoRn8g",
+      "feishu_file_token": "ZTgHb3OC7oX4FIxR0bOcbjoRn8g",
+      "feishu_folder_path": "assignments/2026-12-04/tech-decision-log-04-microservice-and-resilience",
+      "raw_url_status": "unavailable_github_repo_404",
+      "generated_at": "2026-12-04"
+    },
+    "237c9f92-43c0-426a-926b-f947e7d85dd1": {
+      "summary": "Agent Loop 可靠性治理口述自测：死循环防护三方法 + 三层根因与收敛方案（Phase2 验收映射4 上）",
+      "slug": "agent-loop-reliability-oral-test",
+      "tutorial_path": "assignments/2026-12-04/agent-loop-reliability-oral-test/Agent-Loop-可靠性治理口述自测：死循环防护三方法-+-三层根因与收敛方案（Phase2-验收映射4-上）.html",
+      "feishu_url": "https://my.feishu.cn/file/JGPjbQFoho2ax0xTZM9cVglNn9W",
+      "feishu_file_token": "JGPjbQFoho2ax0xTZM9cVglNn9W",
+      "feishu_folder_path": "assignments/2026-12-04/agent-loop-reliability-oral-test",
+      "raw_url_status": "unavailable_github_repo_404",
+      "generated_at": "2026-12-04"
     }
   }
 }
