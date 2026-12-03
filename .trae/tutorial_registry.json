@@ -356,7 +356,8 @@
       "feishu_file_token": "KLsFbG1F3o3Lg6xzKwZcTpaunGc",
       "feishu_folder_path": "assignments/2026-12-04/micrometer-observability-tracing",
       "raw_url_status": "unavailable_github_repo_404",
-      "generated_at": "2026-12-04"
+      "generated_at": "2026-12-04",
+      "feishu_comment_id": "7715073280159272140"
     },
     "c7db1a93-5ed8-4a31-bfb7-0b04d35b607c": {
       "summary": "技术决策日志 #04：项目1 微服务拆分边界 + 熔断限流方案选型（Gateway+Resilience4j vs Sentinel，贯穿线）",
@@ -366,7 +367,8 @@
       "feishu_file_token": "ZTgHb3OC7oX4FIxR0bOcbjoRn8g",
       "feishu_folder_path": "assignments/2026-12-04/tech-decision-log-04-microservice-and-resilience",
       "raw_url_status": "unavailable_github_repo_404",
-      "generated_at": "2026-12-04"
+      "generated_at": "2026-12-04",
+      "feishu_comment_id": "7715073294252116991"
     },
     "237c9f92-43c0-426a-926b-f947e7d85dd1": {
       "summary": "Agent Loop 可靠性治理口述自测：死循环防护三方法 + 三层根因与收敛方案（Phase2 验收映射4 上）",
@@ -376,7 +378,8 @@
       "feishu_file_token": "JGPjbQFoho2ax0xTZM9cVglNn9W",
       "feishu_folder_path": "assignments/2026-12-04/agent-loop-reliability-oral-test",
       "raw_url_status": "unavailable_github_repo_404",
-      "generated_at": "2026-12-04"
+      "generated_at": "2026-12-04",
+      "feishu_comment_id": "7715073308760214547"
     }
   }
 }
