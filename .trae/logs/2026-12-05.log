@@ -1,0 +1,67 @@
+# 2026-12-05 每日维护运行日志（roadmap-daily-maintainer v1.4.0）
+
+## 环境与初始化
+- 运行时间：2026-12-05（北京时间），DAY_NUM=130
+- TODAY=2026-12-05 / TODAY_TS=1796428800000 / TOMORROW_TS=1796515200000 / DAY_AFTER_TS=1796601600000
+- PHASE=2（snapshot.json 顶层 current_phase，非迁移兜底；旧公式 fallback=3 未采用）
+- MODE=knowledge（.trae/study_mode.json 初始 mode 字段，active_project=null）
+
+## 步骤 1-4
+1. 仓库拉取：成功（clone）
+2. .trae/logs 目录：已存在
+3. 时间/阶段/模式初始化：成功（全程复用，未重复计算）
+4. 飞书鉴权：lark-cli auth status 不支持（凭证外部提供环境限制，且本环境 --as 参数不存在），改用实际 API 调用验证——tasklists list 返回 ok=true，identity=user，清单"Java AI Agent 转型学习计划" guid=5a08bfe3-e67f-49d7-9a33-f5681f22648d（与缓存一致）。鉴权视为通过。
+
+## 步骤 5 反馈层更新
+- 5.1 today-marker：先更新为「Phase 2 · 第 130 天 · 任务驱动（…）」，后因 7.0 触发切入实战，按切入动作④改写为「当前：Phase 2 · 实战：智能客服项目（含项目 1 微服务化改造） · 任务驱动（实战完成后恢复小知识点学习）」
+- 5.2 charts.js __RADAR_GAP__.me：[88,54,69,52,72,73,64] → [88,56,69,53,74,73,66]（本次 NEW_DONE 3 个任务：Agent Loop 口述自测 → Agent编排 +2；决策日志#04 微服务拆分+熔断限流 → 分布式中间件 +1、面试原理深度 +2（含 Agent Loop 自测计入）；Micrometer 全链路追踪 → 工程化 +2）
+- 5.3 charts.js __RADAR_DAILY__：[80,55,60,75,30,50] → [90,55,60,75,30,55]（近 7 天窗口 10 个到期任务完成 9 个，计划完成率 90%；连续打卡 +5）
+
+## 步骤 6 采集飞书任务状态 + 扫描作业
+- 6.1 清单 guid：5a08bfe3-e67f-49d7-9a33-f5681f22648d（名称查找成功，缓存一致）
+- 6.2 飞书任务总数 55，未完成 1（completed_at=0：dba52801 Function Call 底层 + Agent vs Workflow 口述自测，due=2026-12-05）
+- 6.3 assignments/ 扫描：15 个日期目录；最近 7 天产出 2026-12-01（2 篇）、2026-12-02（2 篇）、2026-12-03（2 篇）、2026-12-04（3 篇）
+- 6.4 diff：
+  - NEW_DONE=3：237c9f92 Agent Loop 可靠性治理口述自测（Phase2 验收映射4 上）、c7db1a93 技术决策日志 #04、0ed5d4f8 Micrometer 全链路追踪实战（验收映射5）
+  - VANISHED=0；NEW_APPEARED=0（excluded.json 无变化）
+  - 注：飞书任务列表 API 全部返回 created_at=0，排序仍以旧 snapshot created_at 为准（快照中 55 任务均有 created_at，无需补抓）
+- 6.5 描述补写：唯一活跃任务 dba52801 description=822 字符（含学习目标/知识点/学习资源/验收标准/相关面试题），无需补写
+
+## 步骤 7 滑动窗口（本日触发切入 project 模式，7.1–7.5 整体短路）
+- 7.0 模式判定（唯一入口）：MODE=knowledge，候选 project-1-smart-customer-service（status=pending，phase=2 <= PHASE=2，注册表最早 pending 项目）。前置逐项（关键词匹配 snapshot，须存在 completed 命中且无同主题活跃未完成）：
+  1. 意图路由（SpringCloud 微服务）：0fa7ef57 已完成 ✓
+  2. 多轮记忆（Redis 会话记忆与缓存）：4642a9f0 已完成 ✓
+  3. 流式（流式输出 SSE/令牌桶限流）：ff5b5d22 已完成 ✓
+  4. 工具调用（ReAct Agent 实战）：084bb411 已完成 ✓
+  5. MCP（MCP 协议实战）：a63ae1ea 已完成 ✓
+  6. 异步（RabbitMQ 异步文档入库）：c3902111 已完成 ✓
+  7. 追踪（Micrometer 全链路追踪）：0ed5d4f8 已完成（昨日 NEW_DONE，昨日运行时因该任务活跃而判 6/7 不满足，今日闭环）✓
+  → 7/7 全部满足，未列入 excluded.json → 【切入 project 模式】
+- 【切入动作】执行明细：
+  - ① spec 启动包：生成 .trae/specs/project-1-smart-customer-service/spec-brief.md（幂等：原不存在；含验收目标逐条、7 前置教程索引、5 个参考项目（spring-al-alibaba-customer[15] / agent-openai-java-banking-assistant[38] / agent-long-term-memory-with-spring-ai[39] / knowledgeops-agent[16] / spring-ai-alibaba-multi-agent-demo[41]）、版本基线 Spring AI 2.0.1 GA（_manifest.txt aligned: 2.0.1）、独立仓库产出规范、考核映射表）；commit 69bef71 "feat(project): 智能客服项目切入实战，生成 spec 启动包"
+  - ② 飞书标记任务：创建"实战：智能客服项目（spec 驱动实战进行中）" guid=1ac4799d-ceab-4764-9928-74fd0e6e797f，created_at=1796431943260，已入清单；不参与窗口计数与 due 锚定，无 due。幂等确认：snapshot 中原无同名未完成任务
+  - ③ study_mode.json 写回：mode="project"、active_project="project-1-smart-customer-service"、项目条目 started_at=2026-12-05、updated=2026-12-05
+  - ④ today-marker 已按实战文案更新（见 5.1）
+- 【模式硬性约束】切入后 MODE=project 且 active_project 未完成 → 7.1–7.5 整体短路：不拆解、不锚定、不冻结、不新增任何知识点任务；现有活跃未完成任务保持现状（dba52801 due 维持 2026-12-05，未冻结未动 due）。参考值（短路未实际执行）：N=1（dba52801；标记任务不参与计数），G=max(0,9-1)=8。记日志"实战进行中，窗口维护暂停"
+- 备注：dba52801（Phase2 验收映射4 下）教程尚未生成（昨日 due 为今天故未触发生成），按 8 头部约束 MODE=project 本步骤跳过、不生成；待切出恢复 knowledge 模式后按"逾期未完成"规则生成
+- 7.6 excluded.json：无变化（VANISHED=0，标题不复活）
+- 7.7 snapshot.json 保存：56 任务（55 既有 + 1 标记任务），每任务 guid/summary/due/created_at/completed/frozen；completed=completed_at≠"0"（55 完成/1 未完成 dba52801/标记任务未完成不计窗口）；created_at 既有任务沿用旧值，标记任务用飞书 API 值 1796431943260；frozen 全 false；顶层 current_phase=2（7.3.6 门控属 7.3，短路未评估，且 Phase2 仍有未完成验收映射任务 + 项目未完成，本就不满足推进）、phase_model="task_driven"、updated=2026-12-05
+
+## 步骤 8 融合教程
+- 【模式硬性约束】MODE=project → 本步骤整体跳过（不生成任何知识点教程；实战引导属实战会话/skills/spec-driven-project.md 职责）。无教程生成/上传/评论，无注册表变更，无本地预览服务。
+
+## 步骤 9 写回
+- 9.1 本日志写入 .trae/logs/2026-12-05.log
+- 9.2 统一提交（显式路径，遵守 AGENTS.md 禁止 git add . 约定）：.trae/snapshot.json .trae/study_mode.json .trae/logs/2026-12-05.log .trae/feishu_tasks_1205.json .trae/newtask_marker_1205.json java-ai-agent-roadmap.html assets/charts.js → push main
+- 变更明细汇总：
+  - study_mode.json：mode knowledge→project；active_project null→project-1-smart-customer-service；project-1 条目 started_at null→2026-12-05
+  - snapshot.json：55→56 任务；完成状态 51→55（NEW_DONE 3 + 此前 1 待同步修正）；updated→2026-12-05
+  - java-ai-agent-roadmap.html：today-marker 实战文案
+  - assets/charts.js：me 数组 +2/+1/+2/+2；DAILY 数组刷新
+  - 新增：.trae/specs/project-1-smart-customer-service/spec-brief.md（commit 69bef71）、.trae/feishu_tasks_1205.json（采集缓存）、.trae/newtask_marker_1205.json（标记任务创建载荷）
+  - 注册表无变更；excluded.json 无变更
+
+## 本次运行结论
+- 模式切换：knowledge → project（智能客服项目），下次运行 7.0 将走 project 分支（status 仍 pending → 继续短路直至实战会话写回 status=completed 后执行切出动作）
+- 任务体系：无拆解/无锚定/无冻结；唯一知识任务 dba52801 due=2026-12-05 由用户自行消化
+- 教程：无（项目模式跳过）

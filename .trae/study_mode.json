@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "updated": "2026-12-02",
-  "mode": "knowledge",
-  "active_project": null,
+  "updated": "2026-12-05",
+  "mode": "project",
+  "active_project": "project-1-smart-customer-service",
   "projects": [
     {
       "id": "project-0-production-rag",
@@ -24,7 +24,7 @@
       "kind": "code",
       "status": "pending",
       "repo_url": null,
-      "started_at": null,
+      "started_at": "2026-12-05",
       "completed_at": null,
       "prerequisites": [
         "意图路由（SpringCloud 微服务）",

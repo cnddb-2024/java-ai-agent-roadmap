@@ -1,7 +1,7 @@
 {
   "current_phase": 2,
   "phase_model": "task_driven",
-  "updated": "2026-12-04",
+  "updated": "2026-12-05",
   "tasks": [
     {
       "guid": "dba52801-3c7e-43d4-bb00-e51a7b457aca",
@@ -16,7 +16,7 @@
       "summary": "Agent Loop 可靠性治理口述自测：死循环防护三方法 + 三层根因与收敛方案（Phase2 验收映射4 上）",
       "due": "2026-12-04",
       "created_at": "1796164596113",
-      "completed": false,
+      "completed": true,
       "frozen": false
     },
     {
@@ -24,7 +24,7 @@
       "summary": "技术决策日志 #04：项目1 微服务拆分边界 + 熔断限流方案选型（Gateway+Resilience4j vs Sentinel，贯穿线）",
       "due": "2026-12-04",
       "created_at": "1796078136129",
-      "completed": false,
+      "completed": true,
       "frozen": false
     },
     {
@@ -32,7 +32,7 @@
       "summary": "Micrometer 全链路追踪实战：Spring AI Observation 接入 gen_ai 指标 + Trace 跨服务串联追踪 LLM 调用链（Phase2 工程化补齐，验收映射5）",
       "due": "2026-12-04",
       "created_at": "1796078136128",
-      "completed": false,
+      "completed": true,
       "frozen": false
     },
     {
@@ -441,6 +441,14 @@
       "due": "2026-08-02",
       "created_at": "1785400453431",
       "completed": true,
+      "frozen": false
+    },
+    {
+      "guid": "1ac4799d-ceab-4764-9928-74fd0e6e797f",
+      "summary": "实战：智能客服项目（spec 驱动实战进行中）",
+      "due": null,
+      "created_at": "1796431943260",
+      "completed": false,
       "frozen": false
     }
   ]
