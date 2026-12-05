@@ -1,0 +1,57 @@
+# 2026-12-06 每日维护运行日志
+
+- 运行时间：北京时间 2026-12-06（TODAY=2026-12-06，DAY_NUM=131，沙箱 UTC，日期命令 TZ=Asia/Shanghai）
+- 初始化：TODAY_TS=1796515200000 / TOMORROW_TS=1796601600000 / DAY_AFTER_TS=1796688000000；PHASE=2（snapshot.json 顶层 current_phase，无需迁移兜底）
+
+## 步骤执行结果
+
+1. 拉取仓库：git clone 成功（cnddb-2024/java-ai-agent-roadmap → /workspace/roadmap-repo）
+2. 日志目录：.trae/logs/ 已存在（mkdir -p 幂等）
+3. 初始化时间与阶段：TODAY=2026-12-06 / DAY_NUM=131 / PHASE=2 / 时间戳如上
+   3.6 初始化模式：读 .trae/study_mode.json → MODE=project、active_project=project-1-smart-customer-service（注册表 status=pending、started_at=2026-12-05、kind=code）
+4. 飞书鉴权：`lark-cli auth status`（不带 --as）在沙箱返回"credentials are provided externally"不支持交互检查；改用业务命令 `lark-cli task tasklists list` 验证 → ok=true, identity=user，鉴权可用。清单"Java AI Agent 转型学习计划" guid=5a08bfe3-e67f-49d7-9a33-f5681f22648d（名称查找成功，与 .trae/feishu_cache.json 一致）
+
+## 5. 反馈层
+
+- 5.1 today-marker：java-ai-agent-roadmap.html L402 已为实战文案「当前：Phase 2 · 实战：智能客服项目（含项目 1 微服务化改造） · 任务驱动（实战完成后恢复小知识点学习）」（2026-12-05 切入动作④已写入），本日 MODE=project 保持实战文案，无需变更 ✓
+- 5.2 charts.js __RADAR_GAP__.me：保持 [88,56,69,53,74,73,66]。NEW_DONE=0（12-05 快照以来无新完成任务），me 无推进依据，按规范不推进 ✓
+- 5.3 charts.js __RADAR_DAILY__：[90,55,60,75,30,55] → [90,55,60,75,30,50]。近 7 天窗口（11-30~12-06）：到期任务 11 个完成 10 个（12-01 两个、12-02 两个、12-03 三个、12-04 三个完成；12-05 Function Call 口述自测逾期未完成）→ 计划完成率 91%≈90 维持；assignments/ 无新增目录（最新 2026-12-04），学习时长/知识输入/实战输出/复习覆盖维持平；今日无完成/产出事件，连续打卡 55→50 ✓
+
+## 6. 采集飞书任务状态 + 扫描作业
+
+- 6.1 tasklists list → guid=5a08bfe3-e67f-49d7-9a33-f5681f22648d ✓
+- 6.2 列出全部任务：56 个（TODO 2 个：实战标记任务 1ac4799d 无 due + dba52801 Function Call 口述自测 due=2026-12-05 逾期未完成；DONE 54 个）。原始返回存 .trae/feishu_tasks_1206.json（含分页进度行，解析时跳过首行）
+- 6.3 扫描 assignments/：最近 7 天窗口（11-30~12-06）内日期目录 = 2026-12-01 / 2026-12-02 / 2026-12-03 / 2026-12-04，最新 2026-12-04，本日无新增
+- 6.4 与旧快照（updated=2026-12-05，56 任务）对比 diff：
+  - NEW_DONE=0（无）
+  - VANISHED=0（无，excluded.json 未变更）
+  - NEW_APPEARED=0（无）
+- 6.5 补写学习指引：2 个活跃 TODO 任务 tasks get 检查 description → 1ac4799d（479 字符）、dba52801（822 字符）均非空，无需补写；NEW_APPEARED=0 无新任务，其余 54 个为历史已完成任务（历次运行已补写），本轮无 patch
+
+## 7. 滑动窗口任务规划 + 拆解
+
+- 7.0 模式判定（全文唯一入口）：MODE=project（study_mode.json），active_project=project-1-smart-customer-service，注册表 status=pending → 步骤 7 整体短路：不执行 7.1–7.5（不拆解、不锚定、不新增知识点任务、不改任何任务 due；现有活跃未完成任务保持现状），记日志「实战进行中，窗口维护暂停」→ 跳 7.7 → 步骤 8 → 步骤 9
+- 前置满足情况（7.0 逐项）：无前置检查需求（MODE=project 分支仅查注册表 status）；项目 status=pending（2026-12-05 切入，spec 驱动实战进行中）
+- 7.7 保存 snapshot.json：飞书操作全部完成后统一保存。任务集与旧快照完全一致（diff 全 0），56 任务 guid/summary/due/created_at/completed/frozen 原值保留；顶层 updated=2026-12-06、current_phase=2（无门控推进，短路未执行 7.3.6）、phase_model=task_driven ✓
+- N/G：短路未计算（按约束 7.1–7.5 跳过）
+
+## 8. 融合教程生成
+
+- 【模式硬性约束】MODE=project → 本步骤整体跳过，不生成任何知识点教程，记日志后进入步骤 9（实战引导属实战会话/spec-driven-project skill 职责）
+
+## 9. 写回与兜底
+
+- 9.1 本日志 .trae/logs/2026-12-06.log ✓
+- 9.2 统一提交（AGENTS.md 规则显式路径 add，禁用 git add .）：
+  - assets/charts.js（__RADAR_DAILY__ 打卡 55→50）
+  - .trae/snapshot.json（updated=2026-12-06）
+  - .trae/logs/2026-12-06.log（本日志）
+  - commit "chore(daily): 2026-12-06 每日维护" → push main
+- 9.3 汇报：见会话总结
+
+## 关键结论
+
+- 今日为实战进行期第 2 天：窗口维护暂停（不锚定、不拆解），唯二活跃未完成任务 = 实战标记任务 + Function Call 口述自测（due=12-05，逾期 1 天，待用户实战间隙自行消化）
+- 飞书状态与快照完全一致，无新增/消失/完成任务；无教程生成、无云盘上传、无评论（MODE=project）
+- study_mode.json 本轮无变更（无切入/切出动作）
+- 下次运行关注点：若实战会话写回 status=completed → 7.0 切出动作恢复 knowledge 流程；Function Call 自测若仍逾期将继续出现在 8.1 逾期列表（需 MODE=knowledge 才处理）
